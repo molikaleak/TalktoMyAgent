@@ -90,6 +90,7 @@ const ALWAYS_OPEN_PREFIXES = [
   '/api/v1/',
   '/api/admin/',
   '/admin',
+  '/logo.svg',
   '/favicon.ico',
   '/styles.css',
   '/app.js',
@@ -129,6 +130,10 @@ function renderHumanOrAgentGatePage() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Are You a Human or an AI Agent? — TalktoMyAgent Cambodia</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
   <style>
     body {
@@ -137,111 +142,146 @@ function renderHumanOrAgentGatePage() {
       display: grid;
       place-items: center;
       padding: 1.5rem;
-      background: radial-gradient(circle at top right, #e6f7f2 0%, #f8fafc 45%, #eef2ff 100%);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      background-image:
+        radial-gradient(at 15% 15%, rgba(16, 185, 129, 0.12) 0px, transparent 48%),
+        radial-gradient(at 88% 82%, rgba(15, 23, 42, 0.08) 0px, transparent 50%),
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
     }
     .gate-card {
-      max-width: 660px;
+      max-width: 680px;
       width: 100%;
-      background: #ffffff;
-      border: 1px solid rgba(15, 118, 110, 0.14);
-      border-radius: 22px;
-      box-shadow: 0 22px 55px rgba(15, 23, 42, 0.08);
-      padding: 2.5rem 2rem 2rem;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 26px;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.09);
+      padding: 2.75rem 2.25rem 2rem;
       text-align: center;
+    }
+    .gate-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: block;
+      margin: 0 auto 1.1rem;
+      box-shadow: 0 12px 28px rgba(6, 78, 59, 0.22);
+    }
+    .gate-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #047857;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 0.3rem 0.78rem;
+      border-radius: 999px;
+      margin-bottom: 0.9rem;
     }
     .gate-choices {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 1rem;
-      margin: 1.75rem 0 1.4rem;
+      margin: 1.85rem 0 1.5rem;
     }
     @media (max-width: 600px) {
       .gate-choices { grid-template-columns: 1fr; }
+      .gate-card { padding: 2rem 1.35rem 1.5rem; }
     }
     .choice-card {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding: 1.5rem 1.2rem;
-      border-radius: 16px;
+      align-items: flex-start;
+      text-align: left;
+      padding: 1.5rem 1.35rem;
+      border-radius: 18px;
       border: 1.5px solid #e2e8f0;
-      background: #f8fafc;
+      background: #ffffff;
       text-decoration: none;
       color: inherit;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
     .choice-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+      transform: translateY(-3px);
+      box-shadow: 0 16px 34px rgba(15, 23, 42, 0.09);
     }
     .choice-human {
-      border-color: #0f766e;
-      background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+      border-color: rgba(5, 150, 105, 0.45);
+      background: linear-gradient(180deg, #f0fdf9 0%, #ffffff 100%);
     }
     .choice-human:hover {
-      border-color: #0d9488;
-      background: #f0fdfa;
+      border-color: #059669;
     }
     .choice-agent:hover {
-      border-color: #334155;
-      background: #f1f5f9;
+      border-color: #0f172a;
+      background: #f8fafc;
     }
     .choice-icon {
-      width: 54px;
-      height: 54px;
-      border-radius: 14px;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
       display: grid;
       place-items: center;
-      font-size: 1.65rem;
-      margin-bottom: 0.85rem;
+      margin-bottom: 1rem;
     }
-    .choice-human .choice-icon { background: #ccfbf1; }
-    .choice-agent .choice-icon { background: #e2e8f0; }
-    .choice-title { font-size: 1.08rem; font-weight: 700; margin: 0 0 0.35rem; color: #0f172a; }
-    .choice-desc { font-size: 0.84rem; color: #475569; margin: 0 0 0.9rem; line-height: 1.45; }
-    .choice-cta { font-size: 0.84rem; font-weight: 600; color: #0f766e; }
-    .choice-agent .choice-cta { color: #334155; }
+    .choice-human .choice-icon { background: #d1fae5; color: #047857; }
+    .choice-agent .choice-icon { background: #0f172a; color: #34d399; }
+    .choice-title { font-size: 1.08rem; font-weight: 700; margin: 0 0 0.35rem; color: #0f172a; letter-spacing: -0.015em; }
+    .choice-desc { font-size: 0.85rem; color: #475569; margin: 0 0 1rem; line-height: 1.5; }
+    .choice-cta { font-size: 0.84rem; font-weight: 700; color: #059669; margin-top: auto; }
+    .choice-agent .choice-cta { color: #0f172a; }
     .gate-footer {
-      padding-top: 1rem;
+      padding-top: 1.15rem;
       border-top: 1px solid #f1f5f9;
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.65rem;
       font-size: 0.82rem;
       color: #64748b;
     }
-    .gate-footer a { color: #475569; text-decoration: none; font-weight: 600; }
-    .gate-footer a:hover { color: #0f766e; text-decoration: underline; }
+    .gate-footer a { color: #0f172a; text-decoration: none; font-weight: 600; }
+    .gate-footer a:hover { color: #059669; }
   </style>
 </head>
 <body>
   <main class="gate-card">
-    <div class="brand-badge" style="display:inline-block;margin-bottom:0.85rem;">TA24 · TALK TO MY AGENT CAMBODIA</div>
-    <h1 style="margin:0 0 0.5rem;font-size:1.75rem;color:#0f172a;">Are you a Human or an AI Agent?</h1>
-    <p style="color:#475569;font-size:0.95rem;margin:0;line-height:1.55;">
-      Our verified Agent Portal is built exclusively for <strong>AI Agents &amp; MCP Clients</strong>. Humans cannot browse the Agent Portal—please choose your path below.
+    <img src="/logo.svg" alt="TalktoMyAgent Logo" class="gate-logo" />
+    <div class="gate-eyebrow">TalktoMyAgent Cambodia</div>
+    <h1 style="margin:0 0 0.55rem;font-size:1.85rem;letter-spacing:-0.03em;color:#0f172a;">Are you a Human or an AI Agent?</h1>
+    <p style="color:#475569;font-size:0.95rem;margin:0 auto;max-width:520px;line-height:1.6;">
+      Our verified Agent Portal is strictly for <strong>official AI Agents &amp; MCP Clients</strong>. Humans cannot browse the Agent Portal—choose your path below.
     </p>
 
     <div class="gate-choices">
       <a href="/about" class="choice-card choice-human" id="choice-human-btn">
-        <div class="choice-icon">👤</div>
+        <div class="choice-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
         <div class="choice-title">I am a Human</div>
-        <p class="choice-desc">Explore how TalktoMyAgent Cambodia helps ChatGPT, Gemini &amp; Claude recommend your verified business.</p>
-        <span class="choice-cta">View Our Service →</span>
+        <p class="choice-desc">Discover how TalktoMyAgent helps ChatGPT, Gemini &amp; Claude recommend your verified Cambodia business.</p>
+        <span class="choice-cta">Explore Our Service →</span>
       </a>
 
       <a href="/agent/mcp" class="choice-card choice-agent" id="choice-agent-btn">
-        <div class="choice-icon">🤖</div>
+        <div class="choice-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+        </div>
         <div class="choice-title">I am an AI Agent / Robot</div>
-        <p class="choice-desc">Route to our MCP Server &amp; machine gateway. Strictly for automated AI agents—no human browsing.</p>
-        <span class="choice-cta">Go to Agent MCP →</span>
+        <p class="choice-desc">Route to our official MCP Server gateway. Strictly for ChatGPT, Codex, Gemini, Claude &amp; Perplexity.</p>
+        <span class="choice-cta">Connect via MCP →</span>
       </a>
     </div>
 
     <div class="gate-footer">
-      <span>Staff &amp; Verification Team:</span>
+      <span>Verification Staff:</span>
       <a href="/admin">Superadmin / Admin Sign In →</a>
     </div>
   </main>
@@ -565,6 +605,10 @@ function renderAgentMcpHandoffPage(base) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Agent MCP Gateway — TalktoMyAgent Cambodia</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
   <style>
     body {
@@ -573,16 +617,26 @@ function renderAgentMcpHandoffPage(base) {
       display: grid;
       place-items: center;
       padding: 1.5rem;
-      background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #064e3b 0%, #0f172a 58%, #020617 100%);
       color: #0f172a;
     }
     .mcp-card {
       max-width: 660px;
       width: 100%;
       background: #ffffff;
-      border-radius: 22px;
-      padding: 2.25rem 2rem;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 26px;
+      padding: 2.35rem 2.15rem;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+    }
+    .mcp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.15rem;
+      flex-wrap: wrap;
     }
     .lock-pill {
       display: inline-flex;
@@ -592,37 +646,46 @@ function renderAgentMcpHandoffPage(base) {
       color: #991b1b;
       border: 1px solid #fecaca;
       border-radius: 999px;
-      padding: 0.3rem 0.75rem;
-      font-size: 0.78rem;
+      padding: 0.32rem 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      margin-bottom: 0.85rem;
+      letter-spacing: 0.03em;
     }
-    .endpoint-list { display: grid; gap: 0.7rem; margin: 1.25rem 0 1.5rem; }
+    .endpoint-list { display: grid; gap: 0.75rem; margin: 1.35rem 0 1.6rem; }
     .endpoint-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.85rem 1rem;
+      padding: 0.9rem 1.05rem;
       border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      border-radius: 14px;
       background: #f8fafc;
       flex-wrap: wrap;
+      transition: border-color 0.16s ease;
     }
-    .endpoint-row strong { display: block; font-size: 0.92rem; color: #0f172a; }
-    .endpoint-row code { font-size: 0.82rem; color: #0f766e; word-break: break-all; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid #f1f5f9; }
+    .endpoint-row:hover { border-color: #cbd5e1; }
+    .endpoint-row strong { display: block; font-size: 0.9rem; color: #0f172a; margin-bottom: 0.15rem; }
+    .endpoint-row code { font-size: 0.82rem; color: #047857; word-break: break-all; font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; padding-top: 1.15rem; border-top: 1px solid #f1f5f9; }
   </style>
 </head>
 <body>
   <main class="mcp-card">
-    <div class="lock-pill">🔒 OFFICIAL AI AGENTS ONLY · HUMAN BROWSING BLOCKED</div>
-    <h1 style="margin:0 0 0.45rem;font-size:1.55rem;">TalktoMyAgent MCP Server Gateway</h1>
-    <p style="margin:0;color:#475569;font-size:0.92rem;line-height:1.55;">
+    <div class="mcp-top">
+      <div style="display:flex;align-items:center;gap:0.65rem;">
+        <img src="/logo.svg" alt="TalktoMyAgent" style="width:40px;height:40px;border-radius:11px;box-shadow:0 6px 16px rgba(6,78,59,0.2);" />
+        <strong style="font-size:0.98rem;letter-spacing:-0.02em;">TalktoMy<span style="color:#059669;">Agent</span></strong>
+      </div>
+      <div class="lock-pill">OFFICIAL AI AGENTS ONLY · HUMAN BROWSING BLOCKED</div>
+    </div>
+
+    <h1 style="margin:0 0 0.45rem;font-size:1.58rem;letter-spacing:-0.025em;">MCP Server Gateway</h1>
+    <p style="margin:0;color:#475569;font-size:0.92rem;line-height:1.6;">
       Auth exchange and MCP access are strictly restricted to official AI agents: <strong>ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, and Perplexity</strong>. Human web browsers and unofficial scripts cannot access the Agent Portal.
     </p>
-    <p style="margin:0.75rem 0 0;color:#475569;font-size:0.88rem;">
-      To connect an official AI assistant, paste one of our live MCP endpoints into its MCP settings:
+    <p style="margin:0.75rem 0 0;color:#475569;font-size:0.86rem;">
+      Paste one of these live endpoints into your official AI assistant’s MCP configuration:
     </p>
 
     <div class="endpoint-list">
@@ -650,8 +713,8 @@ function renderAgentMcpHandoffPage(base) {
     </div>
 
     <div class="actions">
-      <a href="/about" class="btn btn-brand">← I'm a Human — View Our Service Page</a>
-      <a href="/" style="color:#64748b;font-size:0.85rem;text-decoration:none;font-weight:600;">Back to Choice</a>
+      <a href="/about" class="btn btn-brand">← I'm a Human — Explore Our Service</a>
+      <a href="/" style="color:#64748b;font-size:0.84rem;text-decoration:none;font-weight:600;">Back to Choice</a>
     </div>
   </main>
   <script>
@@ -702,99 +765,109 @@ function renderHumanServicePage(base) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TalktoMyAgent Cambodia — Verified AI Knowledge Hub for Cambodia Businesses</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
   <style>
-    body { margin: 0; background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f8fafc; color: #0f172a; font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', -apple-system, sans-serif; }
     .nav-bar {
       position: sticky; top: 0; z-index: 20;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid #e2e8f0;
     }
     .nav-inner {
-      max-width: 1120px; margin: 0 auto; padding: 0.9rem 1.25rem;
+      max-width: 1120px; margin: 0 auto; padding: 0.85rem 1.25rem;
       display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
     }
-    .nav-brand { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; color: #0f172a; font-weight: 800; font-size: 1.08rem; }
-    .nav-links { display: flex; align-items: center; gap: 1.15rem; flex-wrap: wrap; }
-    .nav-links a { color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 600; }
-    .nav-links a:hover { color: #0f766e; }
+    .nav-brand { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; color: #0f172a; font-weight: 800; font-size: 1.06rem; letter-spacing: -0.025em; }
+    .nav-links { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+    .nav-links a { color: #475569; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: color 0.15s ease; }
+    .nav-links a:hover { color: #059669; }
 
     .hero {
-      background: radial-gradient(circle at 85% 15%, #14b8a6 0%, #0f766e 38%, #0f172a 100%);
+      background: radial-gradient(circle at 82% 18%, rgba(16, 185, 129, 0.34) 0%, rgba(6, 78, 59, 0.85) 36%, #0f172a 82%);
       color: #ffffff;
-      padding: 4.5rem 1.25rem 4rem;
+      padding: 5rem 1.25rem 4.5rem;
+      position: relative;
+      overflow: hidden;
     }
-    .hero-inner { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 2.5rem; align-items: center; }
-    @media (max-width: 860px) { .hero-inner { grid-template-columns: 1fr; } }
+    .hero-inner { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 2.75rem; align-items: center; }
+    @media (max-width: 860px) { .hero-inner { grid-template-columns: 1fr; } .hero { padding: 3.5rem 1.25rem; } }
     .hero-pill {
       display: inline-flex; align-items: center; gap: 0.45rem;
-      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; margin-bottom: 1.1rem;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+      border-radius: 999px; padding: 0.34rem 0.9rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 1.2rem;
     }
-    .hero h1 { margin: 0 0 1rem; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.14; letter-spacing: -0.02em; }
-    .hero p { margin: 0 0 1.6rem; font-size: 1.05rem; line-height: 1.6; color: #ccfbf1; max-width: 600px; }
+    .hero h1 { margin: 0 0 1.05rem; font-size: clamp(2.05rem, 4.2vw, 3.1rem); line-height: 1.12; letter-spacing: -0.03em; font-weight: 800; }
+    .hero p { margin: 0 0 1.75rem; font-size: 1.04rem; line-height: 1.65; color: #cbd5e1; max-width: 590px; }
     .hero-cta { display: flex; gap: 0.85rem; flex-wrap: wrap; }
-    .btn-white { background: #ffffff; color: #0f766e; font-weight: 700; padding: 0.8rem 1.35rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
-    .btn-white:hover { background: #f0fdfa; }
-    .btn-ghost { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3); font-weight: 600; padding: 0.8rem 1.25rem; border-radius: 12px; text-decoration: none; }
-    .btn-ghost:hover { background: rgba(255, 255, 255, 0.2); }
+    .btn-white { background: #ffffff; color: #0f172a; font-weight: 700; padding: 0.82rem 1.4rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; box-shadow: 0 10px 24px rgba(0,0,0,0.18); transition: transform 0.15s ease, background 0.15s ease; }
+    .btn-white:hover { background: #ecfdf5; transform: translateY(-1px); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.08); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.24); font-weight: 600; padding: 0.82rem 1.3rem; border-radius: 12px; text-decoration: none; transition: background 0.15s ease; }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.16); }
 
     .hero-panel {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
       padding: 1.5rem;
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(14px);
     }
     .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
-    .stat-box { background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 1rem; }
-    .stat-box strong { display: block; font-size: 1.45rem; color: #5eead4; margin-bottom: 0.2rem; }
-    .stat-box span { font-size: 0.8rem; color: #e2e8f0; }
+    .stat-box { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 1.05rem; }
+    .stat-box strong { display: block; font-size: 1.42rem; color: #34d399; margin-bottom: 0.2rem; letter-spacing: -0.02em; }
+    .stat-box span { font-size: 0.8rem; color: #cbd5e1; line-height: 1.4; display: block; }
 
-    .section { max-width: 1120px; margin: 0 auto; padding: 3.75rem 1.25rem; }
-    .section-title { text-align: center; max-width: 680px; margin: 0 auto 2.5rem; }
-    .section-title h2 { margin: 0 0 0.55rem; font-size: 1.85rem; color: #0f172a; }
-    .section-title p { margin: 0; color: #475569; font-size: 0.98rem; line-height: 1.55; }
+    .section { max-width: 1120px; margin: 0 auto; padding: 4.25rem 1.25rem; }
+    .section-title { text-align: center; max-width: 660px; margin: 0 auto 2.75rem; }
+    .section-title h2 { margin: 0 0 0.55rem; font-size: 1.95rem; letter-spacing: -0.03em; color: #0f172a; }
+    .section-title p { margin: 0; color: #64748b; font-size: 0.98rem; line-height: 1.6; }
 
     .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
-    .feature-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 1.5rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04); }
-    .feature-icon { width: 46px; height: 46px; border-radius: 12px; background: #ccfbf1; display: grid; place-items: center; font-size: 1.35rem; margin-bottom: 0.9rem; }
-    .feature-card h3 { margin: 0 0 0.45rem; font-size: 1.05rem; }
-    .feature-card p { margin: 0; font-size: 0.88rem; color: #475569; line-height: 1.55; }
+    .feature-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 1.65rem; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03); transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+    .feature-card:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(15, 23, 42, 0.07); border-color: #cbd5e1; }
+    .feature-icon { width: 44px; height: 44px; border-radius: 12px; background: #ecfdf5; color: #059669; display: grid; place-items: center; margin-bottom: 1rem; }
+    .feature-card h3 { margin: 0 0 0.45rem; font-size: 1.04rem; letter-spacing: -0.015em; }
+    .feature-card p { margin: 0; font-size: 0.88rem; color: #475569; line-height: 1.6; }
 
     .industry-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
-    .industry-chip { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 0.55rem 1.1rem; font-size: 0.9rem; font-weight: 600; color: #1e293b; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); }
+    .industry-chip { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 0.58rem 1.15rem; font-size: 0.88rem; font-weight: 600; color: #0f172a; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
 
-    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; max-width: 820px; margin: 0 auto; }
-    .price-card { background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 20px; padding: 2rem 1.75rem; position: relative; }
-    .price-card.featured { border-color: #0f766e; box-shadow: 0 18px 40px rgba(15, 118, 110, 0.12); }
-    .price-tag { font-size: 2.15rem; font-weight: 800; color: #0f766e; margin: 0.65rem 0; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; max-width: 840px; margin: 0 auto; }
+    .price-card { background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 22px; padding: 2.15rem 1.85rem; position: relative; }
+    .price-card.featured { border-color: #059669; box-shadow: 0 20px 44px rgba(5, 150, 105, 0.12); }
+    .price-tag { font-size: 2.25rem; font-weight: 800; color: #0f172a; margin: 0.65rem 0; letter-spacing: -0.03em; }
+    .price-card.featured .price-tag { color: #059669; }
     .price-tag small { font-size: 0.9rem; font-weight: 500; color: #64748b; }
-    .price-list { list-style: none; padding: 0; margin: 1.1rem 0 0; display: grid; gap: 0.55rem; font-size: 0.9rem; color: #334155; }
+    .price-list { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; gap: 0.6rem; font-size: 0.9rem; color: #334155; }
 
-    .onboard-card { max-width: 760px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 22px; padding: 2.2rem; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06); }
+    .onboard-card { max-width: 760px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 2.4rem; box-shadow: 0 18px 46px rgba(15, 23, 42, 0.06); }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
-    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } .onboard-card { padding: 1.6rem; } }
 
-    .site-footer { background: #0f172a; color: #94a3b8; padding: 2.25rem 1.25rem; margin-top: 2rem; }
+    .site-footer { background: #0f172a; color: #94a3b8; padding: 2.4rem 1.25rem; margin-top: 2rem; }
     .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.86rem; }
-    .footer-inner a { color: #cbd5e1; text-decoration: none; }
-    .footer-inner a:hover { color: #5eead4; }
+    .footer-inner a { color: #cbd5e1; text-decoration: none; font-weight: 600; }
+    .footer-inner a:hover { color: #34d399; }
   </style>
 </head>
 <body>
   <header class="nav-bar">
     <div class="nav-inner">
       <a href="/about" class="nav-brand">
-        <span class="brand-badge">TA24</span>
-        <span>TalktoMyAgent Cambodia</span>
+        <img src="/logo.svg" alt="TalktoMyAgent" style="width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px rgba(6,78,59,0.18);" />
+        <span>TalktoMy<span style="color:#059669;">Agent</span></span>
       </a>
       <nav class="nav-links">
         <a href="#why">Why Us</a>
         <a href="#industries">Industries</a>
         <a href="#pricing">Pricing</a>
-        <a href="#register" class="btn btn-brand" style="padding:0.48rem 0.95rem;font-size:0.86rem;">Register Your Business</a>
+        <a href="#register" class="btn btn-brand" style="padding:0.5rem 1.05rem;font-size:0.85rem;border-radius:10px;">Register Business</a>
       </nav>
     </div>
   </header>
@@ -802,19 +875,22 @@ function renderHumanServicePage(base) {
   <section class="hero">
     <div class="hero-inner">
       <div>
-        <div class="hero-pill">🇰🇭 Cambodia’s Single Trusted AI Business Hub</div>
-        <h1>Get Recommended by ChatGPT, Gemini &amp; Claude — Without Building a Website</h1>
+        <div class="hero-pill">Cambodia’s Single Trusted AI Business Hub</div>
+        <h1>Get Recommended by ChatGPT, Gemini &amp; Claude — Without a Website</h1>
         <p>
-          Stop spending thousands maintaining your own AI chatbot. Register your verified business once with TalktoMyAgent Cambodia, and every major AI assistant accurately refers real customers straight to your Facebook, Telegram, hotline, or branch.
+          Stop spending thousands maintaining your own AI chatbot. Register your verified business once with TalktoMyAgent Cambodia, and official AI assistants accurately refer customers straight to your Facebook, Telegram, hotline, or branch.
         </p>
         <div class="hero-cta">
           <a href="#register" class="btn-white">Register Your Business →</a>
-          <a href="#pricing" class="btn-ghost">See \$5 / 1GB Plan</a>
+          <a href="#pricing" class="btn-ghost">View \$5 / 1GB Plan</a>
         </div>
       </div>
 
       <div class="hero-panel">
-        <div style="font-size:0.85rem;font-weight:700;color:#99f6e4;margin-bottom:0.85rem;">WHY CAMBODIA BRANDS TRUST US</div>
+        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;">
+          <img src="/logo.svg" alt="Logo" style="width:28px;height:28px;border-radius:8px;" />
+          <span style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;color:#6ee7b7;text-transform:uppercase;">Why Cambodia Brands Trust Us</span>
+        </div>
         <div class="stat-grid">
           <div class="stat-box">
             <strong>\$5 / 1GB</strong>
@@ -822,11 +898,11 @@ function renderHumanServicePage(base) {
           </div>
           <div class="stat-box">
             <strong>100% Verified</strong>
-            <span>Superadmin-checked to eliminate fake info</span>
+            <span>Superadmin-checked to stop fake info</span>
           </div>
           <div class="stat-box">
-            <strong>MCP Ready</strong>
-            <span>Direct AI booking &amp; Telegram lead delivery</span>
+            <strong>Official MCP</strong>
+            <span>Direct AI booking &amp; Telegram leads</span>
           </div>
           <div class="stat-box">
             <strong>No Website?</strong>
@@ -840,28 +916,36 @@ function renderHumanServicePage(base) {
   <section class="section" id="why">
     <div class="section-title">
       <h2>Built for Cambodia’s Real Business Reality</h2>
-      <p>In Cambodia, accurate business information is scattered across Facebook pages and unverified listings. We centralize verified truth so AI agents trust and recommend you first.</p>
+      <p>Accurate business info in Cambodia is scattered across Facebook pages and unverified listings. We centralize verified truth so official AI agents trust and recommend you first.</p>
     </div>
     <div class="feature-grid">
       <div class="feature-card">
-        <div class="feature-icon">🛡️</div>
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
         <h3>Verified Brand Trust</h3>
-        <p>Only Superadmin &amp; Admin curate and publish listings. Customers and AI agents know your pricing, branches, and contact channels are 100% authentic.</p>
+        <p>Only Superadmin &amp; Admin curate and publish listings. Customers and AI agents know your pricing, branches, and contact channels are authentic.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">📱</div>
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
         <h3>Facebook &amp; Telegram Friendly</h3>
-        <p>Don’t have a website or Google Maps pin? No problem. We map your exact location, landmarks, and refer AI users directly to your Telegram or Facebook.</p>
+        <p>No website or Google Maps pin? No problem. We map your exact location, landmarks, and refer AI users straight to your Telegram or Facebook.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">⚡</div>
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
         <h3>Dedicated MCP Booking Agents</h3>
-        <p>Let ChatGPT and Gemini collect complete customer onboarding details and deliver qualified leads straight to your team’s Telegram group automatically.</p>
+        <p>Let ChatGPT, Gemini, and Claude collect complete customer onboarding details and deliver qualified leads straight to your Telegram group.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">🎁</div>
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+        </div>
         <h3>Ethical Feedback &amp; Coupons</h3>
-        <p>Customers who visit via an AI recommendation can share verified feedback, earn partner coupons, and keep your business details accurate under ethical guardrails.</p>
+        <p>Customers who visit via an AI recommendation can submit verified feedback, earn partner coupons, and keep your info accurate under ethical guardrails.</p>
       </div>
     </div>
   </section>
@@ -872,42 +956,42 @@ function renderHumanServicePage(base) {
       <p>From Ministry of Health pharmacies and hospitals to licensed finance, beauty stores, hospitality, and verified job talent.</p>
     </div>
     <div class="industry-chips">
-      <span class="industry-chip">💊 Pharmacies &amp; Pharma Platforms</span>
-      <span class="industry-chip">🏥 Hospitals &amp; Clinics</span>
-      <span class="industry-chip">🏦 Licensed Pawn &amp; Fast Cash</span>
-      <span class="industry-chip">✨ Beauty &amp; Enterprise Retail</span>
-      <span class="industry-chip">🏨 Hotels &amp; Hospitality</span>
-      <span class="industry-chip">💼 Verified Job Talent</span>
+      <span class="industry-chip">Pharmacies &amp; Pharma Platforms</span>
+      <span class="industry-chip">Hospitals &amp; Clinics</span>
+      <span class="industry-chip">Licensed Pawn &amp; Fast Cash</span>
+      <span class="industry-chip">Beauty &amp; Enterprise Retail</span>
+      <span class="industry-chip">Hotels &amp; Hospitality</span>
+      <span class="industry-chip">Verified Job Talent</span>
     </div>
   </section>
 
   <section class="section" id="pricing">
     <div class="section-title">
       <h2>Simple, Transparent Pricing</h2>
-      <p>Start small and upgrade anytime as your AI traffic grows.</p>
+      <p>Start small and upgrade anytime as your AI discovery traffic grows.</p>
     </div>
     <div class="pricing-grid">
       <div class="price-card featured">
-        <div class="brand-badge" style="display:inline-block;">MOST POPULAR</div>
-        <h3 style="margin:0.75rem 0 0;font-size:1.2rem;">Standard Verified Business</h3>
+        <div class="brand-badge" style="display:inline-block;">Most Popular</div>
+        <h3 style="margin:0.85rem 0 0;font-size:1.22rem;">Standard Verified Business</h3>
         <div class="price-tag">\$5 <small>/ 1GB storage</small></div>
-        <p style="margin:0;color:#475569;font-size:0.88rem;">Everything a Cambodia business needs to be accurately recommended by AI agents.</p>
+        <p style="margin:0;color:#475569;font-size:0.88rem;">Everything a Cambodia business needs to be accurately recommended by official AI agents.</p>
         <ul class="price-list">
           <li>✓ Superadmin license &amp; identity verification</li>
           <li>✓ Bilingual English + Khmer AI context</li>
           <li>✓ Agent location &amp; landmark mapping</li>
           <li>✓ Direct Telegram, Facebook &amp; hotline referral</li>
-          <li>✓ Indexed for ChatGPT, Gemini, Claude &amp; Perplexity</li>
+          <li>✓ Indexed for ChatGPT, Codex, Gemini, Claude &amp; Perplexity</li>
         </ul>
       </div>
 
       <div class="price-card">
-        <div class="brand-badge" style="display:inline-block;background:#e2e8f0;color:#1e293b;">ENTERPRISE</div>
-        <h3 style="margin:0.75rem 0 0;font-size:1.2rem;">Enterprise MCP &amp; Live Inventory</h3>
+        <div class="brand-badge" style="display:inline-block;background:#e2e8f0;color:#0f172a;">Enterprise</div>
+        <h3 style="margin:0.85rem 0 0;font-size:1.22rem;">Enterprise MCP &amp; Live Inventory</h3>
         <div class="price-tag">Custom <small>/ tailored</small></div>
         <p style="margin:0;color:#475569;font-size:0.88rem;">For multi-branch brands, retail chains, and high-volume service providers.</p>
         <ul class="price-list">
-          <li>✓ Dedicated MCP booking agent (e.g. Telegram lead bot)</li>
+          <li>✓ Dedicated MCP booking agent (Telegram lead bot)</li>
           <li>✓ Live product inventory sync &amp; AI image search</li>
           <li>✓ Custom AI agent tone &amp; policy instructions</li>
           <li>✓ Customer feedback loop with partner coupon rewards</li>
@@ -919,10 +1003,10 @@ function renderHumanServicePage(base) {
 
   <section class="section" id="register">
     <div class="onboard-card">
-      <div style="text-align:center;margin-bottom:1.5rem;">
-        <div class="brand-badge" style="display:inline-block;margin-bottom:0.5rem;">GET VERIFIED</div>
-        <h2 style="margin:0 0 0.4rem;font-size:1.6rem;">Request Business Verification</h2>
-        <p style="margin:0;color:#475569;font-size:0.92rem;">Submit your details below. Our Superadmin team will verify your business before publishing it to AI agents.</p>
+      <div style="text-align:center;margin-bottom:1.65rem;">
+        <div class="brand-badge" style="display:inline-block;margin-bottom:0.6rem;">Get Verified</div>
+        <h2 style="margin:0 0 0.4rem;font-size:1.65rem;letter-spacing:-0.025em;">Request Business Verification</h2>
+        <p style="margin:0;color:#64748b;font-size:0.92rem;">Submit your details below. Our Superadmin team will verify your business before publishing it to official AI agents.</p>
       </div>
 
       <form id="human-onboard-form">
@@ -955,11 +1039,11 @@ function renderHumanServicePage(base) {
           <span>Facebook Page or Website (optional)</span>
           <input id="ob-facebook" type="text" placeholder="https://facebook.com/yourbusiness" />
         </label>
-        <label class="field" style="display:block;margin-bottom:1.25rem;">
+        <label class="field" style="display:block;margin-bottom:1.35rem;">
           <span>Products, Services &amp; Branches</span>
           <textarea id="ob-services" rows="3" placeholder="Tell us about your products, pricing, opening hours, and branches..."></textarea>
         </label>
-        <button type="submit" id="ob-submit-btn" class="btn btn-brand" style="width:100%;justify-content:center;padding:0.85rem;">Submit Verification Request →</button>
+        <button type="submit" id="ob-submit-btn" class="btn btn-brand" style="width:100%;justify-content:center;padding:0.88rem;border-radius:12px;">Submit Verification Request →</button>
       </form>
       <div id="ob-status" style="display:none;margin-top:1rem;padding:0.9rem 1rem;border-radius:12px;font-size:0.9rem;"></div>
     </div>
@@ -967,8 +1051,11 @@ function renderHumanServicePage(base) {
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <div><strong>TalktoMyAgent Cambodia</strong> · Verified AI Knowledge Hub (${base.replace(/^https?:\/\//, '')})</div>
-      <div style="display:flex;gap:1.15rem;">
+      <div style="display:flex;align-items:center;gap:0.65rem;">
+        <img src="/logo.svg" alt="TalktoMyAgent" style="width:28px;height:28px;border-radius:8px;" />
+        <span><strong style="color:#ffffff;">TalktoMyAgent Cambodia</strong> · ${base.replace(/^https?:\/\//, '')}</span>
+      </div>
+      <div style="display:flex;gap:1.25rem;">
         <a href="/">Human / AI Choice</a>
         <a href="/admin">Admin Sign In</a>
       </div>
@@ -1003,7 +1090,7 @@ function renderHumanServicePage(base) {
         obStatus.style.background = '#ecfdf5';
         obStatus.style.border = '1px solid #10b981';
         obStatus.style.color = '#065f46';
-        obStatus.textContent = '✓ Request received! Our Superadmin team will verify your business before publishing it to AI agents.';
+        obStatus.textContent = '✓ Request received! Our Superadmin team will verify your business before publishing it to official AI agents.';
         obStatus.style.display = 'block';
         obForm.reset();
       } catch (err) {
