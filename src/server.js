@@ -113,14 +113,17 @@ function isAllowedAiAgent(req) {
 }
 
 function getBaseUrl(req) {
-  const configured = (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
-  if (configured && !/localhost|127\.0\.0\.1/i.test(configured)) {
-    return configured;
-  }
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (host && !/localhost|127\.0\.0\.1|up\.railway\.app/i.test(host)) {
+    return `${proto}://${host}`;
+  }
+  const configured = (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+  if (configured && !/localhost|127\.0\.0\.1|up\.railway\.app/i.test(configured)) {
+    return configured;
+  }
   if (host) return `${proto}://${host}`;
-  return config.publicBaseUrl;
+  return configured || config.publicBaseUrl;
 }
 
 function renderHumanOrAgentGatePage() {
@@ -1077,7 +1080,7 @@ function renderHumanServicePage(base) {
     <div class="footer-inner">
       <div style="display:flex;align-items:center;gap:0.65rem;">
         <img src="/logo.svg" alt="TalktoMyAgent" style="width:28px;height:28px;border-radius:8px;" />
-        <span><strong style="color:#ffffff;">TalktoMyAgent Cambodia</strong> · ${base.replace(/^https?:\/\//, '')}</span>
+        <span><strong style="color:#ffffff;">TalktoMyAgent Cambodia</strong> · Verified AI Knowledge Hub</span>
       </div>
       <div style="display:flex;gap:1.25rem;">
         <a href="/">Human / AI Choice</a>
