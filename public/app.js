@@ -286,23 +286,32 @@ document.getElementById('modal-fb-form').addEventListener('submit', async (e) =>
 
 // --- Portal 2: Superadmin / Admin Listing & Edit / Patch ---
 function adminHeaders() {
-  return { 'Content-Type': 'application/json', 'x-admin-password': state.adminPassword };
+  return {
+    'Content-Type': 'application/json',
+    'x-admin-email': state.adminEmail || '',
+    'x-admin-password': state.adminPassword,
+  };
 }
 
 document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const email = (document.getElementById('admin-email-input')?.value || '').trim();
   const pw = document.getElementById('admin-pw-input').value.trim();
-  const res = await fetch('/api/admin/auth', { method: 'POST', headers: { 'x-admin-password': pw } });
+  const res = await fetch('/api/admin/auth', {
+    method: 'POST',
+    headers: { 'x-admin-email': email, 'x-admin-password': pw },
+  });
   const data = await res.json();
   if (!res.ok) {
-    document.getElementById('admin-login-err').textContent = data.error || 'Invalid password.';
+    document.getElementById('admin-login-err').textContent = data.error || 'Invalid email or password.';
     return;
   }
+  state.adminEmail = email;
   state.adminPassword = pw;
   state.adminRole = data.role;
   document.getElementById('admin-login-box').style.display = 'none';
   document.getElementById('admin-workspace').style.display = 'block';
-  document.getElementById('admin-role-label').textContent = `Signed in as ${data.role.toUpperCase()}`;
+  document.getElementById('admin-role-label').textContent = `Signed in as ${data.role.toUpperCase()} (${email})`;
   loadAdminData();
 });
 

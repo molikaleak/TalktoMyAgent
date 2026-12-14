@@ -150,9 +150,22 @@ function extractSecret(req) {
 
 function resolveRole(req) {
   const secret = extractSecret(req);
+  const email = String(req.headers['x-admin-email'] || '').trim().toLowerCase();
   if (!secret) return null;
-  if (config.superadminPassword && secret === config.superadminPassword) return 'superadmin';
-  if (config.adminPassword && secret === config.adminPassword) return 'admin';
+  if (
+    config.superadminPassword &&
+    secret === config.superadminPassword &&
+    (!config.superadminEmail || email === config.superadminEmail)
+  ) {
+    return 'superadmin';
+  }
+  if (
+    config.adminPassword &&
+    secret === config.adminPassword &&
+    (!config.adminEmail || email === config.adminEmail)
+  ) {
+    return 'admin';
+  }
   return null;
 }
 

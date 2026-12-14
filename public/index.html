@@ -157,8 +157,9 @@
         <p style="margin:0 0 1rem; font-size:0.86rem; color:var(--muted);">
           Only Superadmin and Admin can add, verify, or patch business records. Your password stays strictly local.
         </p>
-        <form id="admin-login-form" style="display:flex; gap:0.5rem;">
-          <input type="password" id="admin-pw-input" class="input" placeholder="Enter local Superadmin or Admin password" required />
+        <form id="admin-login-form" style="display:flex; flex-direction:column; gap:0.55rem;">
+          <input type="email" id="admin-email-input" class="input" placeholder="Superadmin / Admin Email" required />
+          <input type="password" id="admin-pw-input" class="input" placeholder="Password" required />
           <button type="submit" class="btn btn-brand">Unlock</button>
         </form>
         <div id="admin-login-err" style="color:var(--danger); font-size:0.82rem; margin-top:0.5rem;"></div>
