@@ -72,6 +72,12 @@ export function isOfficialPlatformName(platform) {
 export function isHumanBrowser(req) {
   if (detectOfficialAiAgent(req)) return false;
   const ua = String(req.headers['user-agent'] || '');
+  const secFetchMode = String(req.headers['sec-fetch-mode'] || '').toLowerCase();
+  const secFetchDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+  const secChUa = String(req.headers['sec-ch-ua'] || '').trim();
+  if (secFetchMode === 'navigate' || secFetchDest === 'document' || Boolean(secChUa)) {
+    return true;
+  }
   return HUMAN_BROWSER_UA_PATTERN.test(ua);
 }
 

@@ -293,25 +293,49 @@ function renderHumanOrAgentGatePage() {
 }
 
 app.use(async (req, res, next) => {
+  const base = getBaseUrl(req);
+  res.setHeader(
+    'Link',
+    `<${base}/mcp>; rel="mcp-server", <${base}/mcp/888upfc>; rel="mcp-agent", <${base}/llms.txt>; rel="llms-txt", <${base}/.well-known/agent.json>; rel="agent-card"`
+  );
+
   if (!config.agentOnlyMode) return next();
   if (ALWAYS_OPEN_PREFIXES.some((prefix) => req.path === prefix || req.path.startsWith(prefix))) {
     return next();
   }
+
+  let verifiedAgent = null;
   const agentToken = extractAgentToken(req);
   if (agentToken && !isHumanBrowser(req)) {
-    const verified = await verifyAgentToken(agentToken);
-    if (verified) {
-      req.verifiedAgent = verified;
-      return next();
+    verifiedAgent = await verifyAgentToken(agentToken);
+    if (verifiedAgent) {
+      req.verifiedAgent = verifiedAgent;
     }
   }
-  if (isAllowedAiAgent(req)) {
+
+  const official = detectOfficialAiAgent(req);
+  const isAgent = Boolean(official || verifiedAgent || resolveRole(req));
+
+  // Automatic routing on root (/):
+  // - Official AI Agents -> routed directly to Agent MCP JSON (or SSR directory for HTML crawlers)
+  // - Human Browsers (and non-official visitors) -> routed directly to the human service page
+  if (req.path === '/') {
+    if (isAgent) {
+      const accept = String(req.headers.accept || '');
+      if (accept.includes('application/json') || !accept.includes('text/html')) {
+        return handleAgentMcpRoute(req, res);
+      }
+      return next();
+    }
+    return res.status(200).type('text/html; charset=utf-8').send(renderHumanServicePage(base));
+  }
+
+  if (isAgent) {
     return next();
   }
-  // Root landing shows the "Are you a Human or AI Agent?" chooser (200);
-  // all direct Agent Portal routes (/business/*, /cambodia/*, etc.) return 403 to humans.
-  const status = req.path === '/' ? 200 : 403;
-  return res.status(status).type('text/html; charset=utf-8').send(renderHumanOrAgentGatePage());
+
+  // Strictly block human browsers & unofficial callers from all Agent Portal routes
+  return res.status(403).type('text/html; charset=utf-8').send(renderAgentMcpHandoffPage(base));
 });
 
 // --- Local Role-Based Auth Helpers (Credentials stay strictly in local .env) ---
@@ -1083,7 +1107,7 @@ function renderHumanServicePage(base) {
         <span><strong style="color:#ffffff;">TalktoMyAgent Cambodia</strong> · Verified AI Knowledge Hub</span>
       </div>
       <div style="display:flex;gap:1.25rem;">
-        <a href="/">Human / AI Choice</a>
+        <a href="#register">Register Business</a>
         <a href="/admin">Admin Sign In</a>
       </div>
     </div>
