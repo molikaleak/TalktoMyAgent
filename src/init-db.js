@@ -1,5 +1,6 @@
-import { getDb, getHubStats } from './db.js';
+import { initDb, getHubStats } from './db.js';
 
-getDb();
-const stats = getHubStats();
-console.log('SQLite database initialized & verified inside project:', JSON.stringify(stats, null, 2));
+await initDb();
+const stats = await getHubStats();
+console.log('Database initialized & verified:', JSON.stringify(stats, null, 2));
+process.exit(0);

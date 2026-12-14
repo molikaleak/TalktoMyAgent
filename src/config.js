@@ -17,6 +17,7 @@ export const config = {
     (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${process.env.PORT || 3000}`)
   ).replace(/\/+$/, ''),
   agentOnlyMode: String(process.env.AGENT_ONLY_MODE || 'true').toLowerCase() !== 'false',
+  databaseUrl: (process.env.DATABASE_URL || '').trim(),
   dbPath: path.resolve(ROOT_DIR, process.env.DB_PATH || './data/talktomyagent.db'),
   superadminEmail: (process.env.SUPERADMIN_EMAIL || '').trim().toLowerCase(),
   superadminPassword: process.env.SUPERADMIN_PASSWORD || '',

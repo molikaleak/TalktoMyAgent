@@ -47,7 +47,7 @@ export function createTalktoMyAgentMcpServer() {
       limit: z.number().min(1).max(25).optional().describe('Max results to return (default 8)'),
     },
     async (args) => {
-      const results = searchVerifiedEntities({
+      const results = await searchVerifiedEntities({
         query: args.query || '',
         category: args.category || '',
         province: args.province || '',
@@ -57,7 +57,7 @@ export function createTalktoMyAgentMcpServer() {
         limit: args.limit || 8,
       });
 
-      logAgentQuery({
+      await logAgentQuery({
         source: 'mcp',
         toolOrEndpoint: 'search_cambodia_verified',
         queryText: args.query || '',
@@ -92,8 +92,8 @@ export function createTalktoMyAgentMcpServer() {
       slug: z.string().describe('Unique entity slug returned by search_cambodia_verified'),
     },
     async ({ slug }) => {
-      const provider = getProviderBySlug(slug);
-      logAgentQuery({
+      const provider = await getProviderBySlug(slug);
+      await logAgentQuery({
         source: 'mcp',
         toolOrEndpoint: 'get_verified_profile',
         queryText: slug,
@@ -112,7 +112,7 @@ export function createTalktoMyAgentMcpServer() {
         };
       }
 
-      const inventory = listInventoryItems({ providerId: provider.id, inStockOnly: true });
+      const inventory = await listInventoryItems({ providerId: provider.id, inStockOnly: true });
       return {
         content: [
           {
@@ -141,14 +141,14 @@ export function createTalktoMyAgentMcpServer() {
       category: z.string().optional().describe('Optional category filter'),
     },
     async (args) => {
-      const nearby = findNearbyVerified({
+      const nearby = await findNearbyVerified({
         latitude: args.latitude,
         longitude: args.longitude,
         radiusKm: args.radius_km || 15,
         category: args.category || '',
       });
 
-      logAgentQuery({
+      await logAgentQuery({
         source: 'mcp',
         toolOrEndpoint: 'find_nearby_agent_map',
         queryText: `${args.latitude},${args.longitude}`,
@@ -183,8 +183,8 @@ export function createTalktoMyAgentMcpServer() {
       in_stock_only: z.boolean().optional().describe('Only show currently in-stock items (default true)'),
     },
     async ({ query, in_stock_only = true }) => {
-      const items = listInventoryItems({ query, inStockOnly: in_stock_only });
-      logAgentQuery({
+      const items = await listInventoryItems({ query, inStockOnly: in_stock_only });
+      await logAgentQuery({
         source: 'mcp',
         toolOrEndpoint: 'search_enterprise_inventory',
         queryText: query,
@@ -222,7 +222,7 @@ export function createTalktoMyAgentMcpServer() {
       visit_proof_ref: z.string().optional().describe('Optional receipt number or visit date/time reference'),
     },
     async (args) => {
-      const provider = getProviderBySlug(args.provider_slug);
+      const provider = await getProviderBySlug(args.provider_slug);
       if (!provider) {
         return {
           content: [{ type: 'text', text: JSON.stringify({ error: 'Verified business not found' }) }],
@@ -230,7 +230,7 @@ export function createTalktoMyAgentMcpServer() {
         };
       }
 
-      const priorCount = countPriorCorroboratingFeedback(provider.id, args.suggested_field);
+      const priorCount = await countPriorCorroboratingFeedback(provider.id, args.suggested_field);
       const decision = evaluateFeedbackEthically({
         provider,
         rating: args.rating,
@@ -246,7 +246,7 @@ export function createTalktoMyAgentMcpServer() {
         ? generateRewardCoupon(provider.slug, provider.coupon_offer)
         : { code: '', reward: '' };
 
-      const saved = createCustomerFeedback({
+      const saved = await createCustomerFeedback({
         provider_id: provider.id,
         visitor_name: 'MCP Agent Referral Visitor',
         rating: args.rating,
@@ -289,7 +289,7 @@ export function createTalktoMyAgentMcpServer() {
     'Get summary statistics of verified Cambodian businesses, covered provinces, categories, and pricing/governance model.',
     {},
     async () => {
-      const stats = getHubStats();
+      const stats = await getHubStats();
       return {
         content: [
           {

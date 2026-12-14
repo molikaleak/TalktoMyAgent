@@ -28,6 +28,7 @@ import {
   logAudit,
   getAuditLogs,
   getHubStats,
+  dbEngine,
 } from './db.js';
 import {
   searchVerifiedEntities,
@@ -49,7 +50,7 @@ import {
   verifyTelegramBotConnection,
 } from './telegram.js';
 
-getDb();
+await getDb();
 
 const app = express();
 
@@ -207,14 +208,14 @@ function checkMcpAuth(req, res, next) {
 
 // --- Agent Discovery Standards ---
 
-app.get('/llms.txt', (req, res) => {
-  logAgentQuery({ source: 'llms_txt', toolOrEndpoint: '/llms.txt', resultsCount: 1 });
-  res.type('text/plain; charset=utf-8').send(generateLlmsTxt(getBaseUrl(req)));
+app.get('/llms.txt', async (req, res) => {
+  await logAgentQuery({ source: 'llms_txt', toolOrEndpoint: '/llms.txt', resultsCount: 1 });
+  res.type('text/plain; charset=utf-8').send(await generateLlmsTxt(getBaseUrl(req)));
 });
 
-app.get('/llms-full.txt', (_req, res) => {
-  logAgentQuery({ source: 'llms_txt', toolOrEndpoint: '/llms-full.txt', resultsCount: 1 });
-  res.type('text/plain; charset=utf-8').send(generateLlmsFullTxt());
+app.get('/llms-full.txt', async (_req, res) => {
+  await logAgentQuery({ source: 'llms_txt', toolOrEndpoint: '/llms-full.txt', resultsCount: 1 });
+  res.type('text/plain; charset=utf-8').send(await generateLlmsFullTxt());
 });
 
 app.get('/.well-known/agent.json', (req, res) => {
@@ -301,9 +302,9 @@ app.get('/agent-instructions/888upfc', (_req, res) => {
   res.type('text/plain; charset=utf-8').send(AGENT_INSTRUCTIONS_888UP);
 });
 
-app.get('/sitemap.xml', (req, res) => {
+app.get('/sitemap.xml', async (req, res) => {
   const base = getBaseUrl(req);
-  const providers = listProviders({ status: 'verified' });
+  const providers = await listProviders({ status: 'verified' });
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     `<url><loc>${base}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
@@ -332,11 +333,11 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-app.get('/cambodia/:topic', (req, res) => {
+app.get('/cambodia/:topic', async (req, res) => {
   const topic = CAMBODIA_TOPICS[req.params.topic];
   if (!topic) return res.status(404).send('Cambodia topic not found.');
   const base = getBaseUrl(req);
-  const all = listProviders({ status: 'verified' }).filter((p) => topic.categories.includes(p.category));
+  const all = (await listProviders({ status: 'verified' })).filter((p) => topic.categories.includes(p.category));
 
   const itemListSchema = {
     '@context': 'https://schema.org',
@@ -395,13 +396,13 @@ app.get('/cambodia/:topic', (req, res) => {
 </html>`);
 });
 
-app.get('/business/:slug', (req, res) => {
-  const p = getProviderBySlug(req.params.slug);
+app.get('/business/:slug', async (req, res) => {
+  const p = await getProviderBySlug(req.params.slug);
   if (!p) {
     return res.status(404).send('Verified business not found.');
   }
   const base = getBaseUrl(req);
-  const inv = listInventoryItems({ providerId: p.id, inStockOnly: true });
+  const inv = await listInventoryItems({ providerId: p.id, inStockOnly: true });
   const schemaType =
     p.category === 'pharmacy'
       ? 'Pharmacy'
@@ -694,7 +695,7 @@ app.post('/api/v1/888up/book-pawn', async (req, res) => {
   };
 
   const tgResult = await send888LeadToTelegram(leadData);
-  const saved = createPawnLead({
+  const saved = await createPawnLead({
     ...leadData,
     telegram_sent: tgResult.sent ? 1 : 0,
     telegram_status: tgResult.status,
@@ -713,30 +714,31 @@ app.post('/api/admin/telegram/test', requireStaff, async (_req, res) => {
   return res.status(result.ok ? 200 : 400).json(result);
 });
 
-app.get('/api/admin/leads', requireStaff, (_req, res) => {
-  res.json({ leads: listPawnLeads(50) });
+app.get('/api/admin/leads', requireStaff, async (_req, res) => {
+  res.json({ leads: await listPawnLeads(50) });
 });
 
 // --- Public Agent & Portal REST APIs ---
 
 app.get('/api/v1/health', (_req, res) => {
-  res.json({ status: 'ok', hub: 'TalktoMyAgent Cambodia', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', hub: 'TalktoMyAgent Cambodia', db_engine: dbEngine, timestamp: new Date().toISOString() });
 });
 
-app.get('/api/v1/stats', (_req, res) => {
+app.get('/api/v1/stats', async (req, res) => {
+  const base = getBaseUrl(req);
   res.json({
-    ...getHubStats(),
+    ...(await getHubStats()),
     categories_map: CATEGORY_LABELS,
-    mcp_endpoint: `${config.publicBaseUrl}/mcp`,
-    llms_txt: `${config.publicBaseUrl}/llms.txt`,
-    agent_card: `${config.publicBaseUrl}/.well-known/agent.json`,
-    openapi: `${config.publicBaseUrl}/openapi.json`,
+    mcp_endpoint: `${base}/mcp`,
+    llms_txt: `${base}/llms.txt`,
+    agent_card: `${base}/.well-known/agent.json`,
+    openapi: `${base}/openapi.json`,
   });
 });
 
-app.get('/api/v1/providers', (req, res) => {
+app.get('/api/v1/providers', async (req, res) => {
   const { q = '', category = '', province = '', is24h = '', delivery = '', language = '' } = req.query;
-  const results = searchVerifiedEntities({
+  const results = await searchVerifiedEntities({
     query: String(q),
     category: String(category),
     province: String(province),
@@ -748,15 +750,15 @@ app.get('/api/v1/providers', (req, res) => {
   res.json({ count: results.length, providers: results });
 });
 
-app.get('/api/v1/providers/nearby', (req, res) => {
+app.get('/api/v1/providers/nearby', async (req, res) => {
   const { lat, lng, radius_km = '15', category = '' } = req.query;
-  const results = findNearbyVerified({
+  const results = await findNearbyVerified({
     latitude: Number(lat),
     longitude: Number(lng),
     radiusKm: Number(radius_km),
     category: String(category),
   });
-  logAgentQuery({
+  await logAgentQuery({
     source: 'rest_api',
     toolOrEndpoint: '/api/v1/providers/nearby',
     queryText: `${lat},${lng}`,
@@ -770,12 +772,12 @@ app.get('/api/v1/providers/nearby', (req, res) => {
   });
 });
 
-app.get('/api/v1/providers/:slug', (req, res) => {
-  const provider = getProviderBySlug(req.params.slug);
+app.get('/api/v1/providers/:slug', async (req, res) => {
+  const provider = await getProviderBySlug(req.params.slug);
   if (!provider) {
     return res.status(404).json({ error: 'Verified provider not found.' });
   }
-  const inventory = listInventoryItems({ providerId: provider.id, inStockOnly: true });
+  const inventory = await listInventoryItems({ providerId: provider.id, inStockOnly: true });
   return res.json({
     provider: formatProviderForAgent(provider),
     enterprise_inventory: inventory,
@@ -789,7 +791,7 @@ async function handleAgentQuery(req, res) {
   const category = String(params.category || '').trim();
   const province = String(params.province || '').trim();
 
-  const matches = searchVerifiedEntities({
+  const matches = await searchVerifiedEntities({
     query: q,
     category,
     province,
@@ -798,9 +800,9 @@ async function handleAgentQuery(req, res) {
     limit: Number(params.limit || 6),
   });
 
-  const inventoryMatches = q ? listInventoryItems({ query: q, inStockOnly: true }).slice(0, 6) : [];
+  const inventoryMatches = q ? (await listInventoryItems({ query: q, inStockOnly: true })).slice(0, 6) : [];
 
-  logAgentQuery({
+  await logAgentQuery({
     source,
     toolOrEndpoint: '/api/v1/agent/query',
     queryText: q,
@@ -818,20 +820,20 @@ app.get('/api/v1/agent/query', handleAgentQuery);
 app.post('/api/v1/agent/query', handleAgentQuery);
 
 // Enterprise Inventory & Visual/Image Tag Search
-app.get('/api/v1/inventory', (req, res) => {
+app.get('/api/v1/inventory', async (req, res) => {
   const { q = '', in_stock = 'true' } = req.query;
-  const items = listInventoryItems({
+  const items = await listInventoryItems({
     query: String(q),
     inStockOnly: in_stock !== 'false',
   });
   res.json({ count: items.length, items });
 });
 
-app.post('/api/v1/inventory/image-search', (req, res) => {
+app.post('/api/v1/inventory/image-search', async (req, res) => {
   const { visual_description = '', filename = '' } = req.body || {};
   const combinedQuery = `${visual_description} ${String(filename).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')}`.trim();
-  const items = listInventoryItems({ query: combinedQuery, inStockOnly: true });
-  logAgentQuery({
+  const items = await listInventoryItems({ query: combinedQuery, inStockOnly: true });
+  await logAgentQuery({
     source: 'rest_api',
     toolOrEndpoint: '/api/v1/inventory/image-search',
     queryText: combinedQuery,
@@ -846,7 +848,7 @@ app.post('/api/v1/inventory/image-search', (req, res) => {
 });
 
 // Customer Feedback + Partner Coupon + Smart Ethical Agent Evaluation
-app.post('/api/v1/feedback', (req, res) => {
+app.post('/api/v1/feedback', async (req, res) => {
   const {
     provider_slug,
     visitor_name = 'Verified Visitor',
@@ -858,12 +860,12 @@ app.post('/api/v1/feedback', (req, res) => {
     visit_proof_ref = '',
   } = req.body || {};
 
-  const provider = getProviderBySlug(provider_slug);
+  const provider = await getProviderBySlug(provider_slug);
   if (!provider) {
     return res.status(404).json({ error: 'Selected verified business not found.' });
   }
 
-  const priorCount = countPriorCorroboratingFeedback(provider.id, suggested_field);
+  const priorCount = await countPriorCorroboratingFeedback(provider.id, suggested_field);
   const decision = evaluateFeedbackEthically({
     provider,
     rating: Number(rating) || 5,
@@ -879,7 +881,7 @@ app.post('/api/v1/feedback', (req, res) => {
     ? generateRewardCoupon(provider.slug, provider.coupon_offer)
     : { code: '', reward: '' };
 
-  const saved = createCustomerFeedback({
+  const saved = await createCustomerFeedback({
     provider_id: provider.id,
     visitor_name: String(visitor_name || 'Verified Visitor').slice(0, 80),
     rating: Math.max(1, Math.min(5, Number(rating) || 5)),
@@ -905,8 +907,8 @@ app.post('/api/v1/feedback', (req, res) => {
   });
 });
 
-app.get('/api/v1/feedback', (_req, res) => {
-  const items = listCustomerFeedback({ limit: 20 }).map((f) => ({
+app.get('/api/v1/feedback', async (_req, res) => {
+  const items = (await listCustomerFeedback({ limit: 20 })).map((f) => ({
     id: f.id,
     business_name: f.business_name,
     provider_slug: f.provider_slug,
@@ -924,12 +926,12 @@ app.get('/api/v1/feedback', (_req, res) => {
 });
 
 // Public Onboarding Request (ALWAYS starts as 'pending' — only Superadmin/Admin can verify & publish)
-app.post('/api/v1/onboarding-request', (req, res) => {
+app.post('/api/v1/onboarding-request', async (req, res) => {
   const body = req.body || {};
   if (!body.business_name || !body.category || !body.province) {
     return res.status(400).json({ error: 'business_name, category, and province are required.' });
   }
-  const created = createProvider(
+  const created = await createProvider(
     {
       ...body,
       languages: Array.isArray(body.languages)
@@ -962,24 +964,24 @@ app.post('/api/v1/onboarding-request', (req, res) => {
 app.post('/api/admin/auth', (req, res) => {
   const role = resolveRole(req);
   if (!role) {
-    return res.status(401).json({ error: 'Invalid local Superadmin or Admin password.' });
+    return res.status(401).json({ error: 'Invalid Superadmin or Admin credentials.' });
   }
   return res.json({ authenticated: true, role });
 });
 
-app.get('/api/admin/providers', requireStaff, (_req, res) => {
+app.get('/api/admin/providers', requireStaff, async (req, res) => {
   res.json({
     role: req.actorRole,
-    providers: listProviders({ status: 'all', includePrivate: true }),
+    providers: await listProviders({ status: 'all', includePrivate: true }),
   });
 });
 
-app.post('/api/admin/providers', requireStaff, (req, res) => {
+app.post('/api/admin/providers', requireStaff, async (req, res) => {
   const body = req.body || {};
   if (!body.business_name || !body.category || !body.province) {
     return res.status(400).json({ error: 'business_name, category, and province are required.' });
   }
-  const created = createProvider(
+  const created = await createProvider(
     {
       ...body,
       languages: Array.isArray(body.languages)
@@ -1000,42 +1002,42 @@ app.post('/api/admin/providers', requireStaff, (req, res) => {
       verificationNotes: body.verification_notes || `Directly curated & verified by ${req.actorRole}.`,
     }
   );
-  logAudit(req.actorRole, 'create_verified_entity', 'provider', String(created.id), `Created verified ${created.category}: ${created.business_name}`);
+  await logAudit(req.actorRole, 'create_verified_entity', 'provider', String(created.id), `Created verified ${created.category}: ${created.business_name}`);
   return res.status(201).json({ provider: created });
 });
 
-app.patch('/api/admin/providers/:id/status', requireStaff, (req, res) => {
+app.patch('/api/admin/providers/:id/status', requireStaff, async (req, res) => {
   const { status, verification_notes = '' } = req.body || {};
   if (!['verified', 'pending', 'rejected'].includes(status)) {
     return res.status(400).json({ error: 'Invalid status.' });
   }
-  const updated = updateProviderStatus(req.params.id, status, verification_notes);
+  const updated = await updateProviderStatus(req.params.id, status, verification_notes);
   if (!updated) return res.status(404).json({ error: 'Provider not found.' });
-  logAudit(req.actorRole, `set_status_${status}`, 'provider', String(updated.id), `${updated.business_name} -> ${status}`);
+  await logAudit(req.actorRole, `set_status_${status}`, 'provider', String(updated.id), `${updated.business_name} -> ${status}`);
   return res.json({ provider: updated });
 });
 
-app.put('/api/admin/providers/:id', requireStaff, (req, res) => {
-  const updated = updateProviderDetails(req.params.id, req.body || {});
+app.put('/api/admin/providers/:id', requireStaff, async (req, res) => {
+  const updated = await updateProviderDetails(req.params.id, req.body || {});
   if (!updated) return res.status(404).json({ error: 'Provider not found.' });
-  logAudit(req.actorRole, 'update_entity', 'provider', String(updated.id), `Updated ${updated.business_name}`);
+  await logAudit(req.actorRole, 'update_entity', 'provider', String(updated.id), `Updated ${updated.business_name}`);
   return res.json({ provider: updated });
 });
 
-app.delete('/api/admin/providers/:id', requireSuperadmin, (req, res) => {
-  const existing = getProviderById(req.params.id);
-  const ok = deleteProvider(req.params.id);
+app.delete('/api/admin/providers/:id', requireSuperadmin, async (req, res) => {
+  const existing = await getProviderById(req.params.id);
+  const ok = await deleteProvider(req.params.id);
   if (!ok) return res.status(404).json({ error: 'Provider not found.' });
-  logAudit(req.actorRole, 'delete_entity', 'provider', String(req.params.id), `Deleted ${existing?.business_name || req.params.id}`);
+  await logAudit(req.actorRole, 'delete_entity', 'provider', String(req.params.id), `Deleted ${existing?.business_name || req.params.id}`);
   return res.json({ deleted: true });
 });
 
-app.post('/api/admin/providers/:id/inventory', requireStaff, (req, res) => {
-  const provider = getProviderById(req.params.id);
+app.post('/api/admin/providers/:id/inventory', requireStaff, async (req, res) => {
+  const provider = await getProviderById(req.params.id);
   if (!provider) return res.status(404).json({ error: 'Provider not found.' });
   const body = req.body || {};
   if (!body.product_name) return res.status(400).json({ error: 'product_name is required.' });
-  const item = addInventoryItem(provider.id, {
+  const item = await addInventoryItem(provider.id, {
     ...body,
     image_tags: Array.isArray(body.image_tags)
       ? body.image_tags
@@ -1044,28 +1046,28 @@ app.post('/api/admin/providers/:id/inventory', requireStaff, (req, res) => {
           .map((s) => s.trim())
           .filter(Boolean),
   });
-  logAudit(req.actorRole, 'add_inventory_sku', 'inventory', String(item.id), `Added SKU ${item.sku} to ${provider.business_name}`);
+  await logAudit(req.actorRole, 'add_inventory_sku', 'inventory', String(item.id), `Added SKU ${item.sku} to ${provider.business_name}`);
   return res.status(201).json({ item });
 });
 
-app.get('/api/admin/feedback', requireStaff, (_req, res) => {
-  res.json({ items: listCustomerFeedback({ limit: 80 }) });
+app.get('/api/admin/feedback', requireStaff, async (_req, res) => {
+  res.json({ items: await listCustomerFeedback({ limit: 80 }) });
 });
 
-app.patch('/api/admin/feedback/:id/override', requireSuperadmin, (req, res) => {
+app.patch('/api/admin/feedback/:id/override', requireSuperadmin, async (req, res) => {
   const { decision } = req.body || {};
   if (!['approve_override', 'dismiss'].includes(decision)) {
     return res.status(400).json({ error: 'decision must be approve_override or dismiss.' });
   }
-  const updated = resolveFeedbackOverride(req.params.id, decision, req.actorRole);
+  const updated = await resolveFeedbackOverride(req.params.id, decision, req.actorRole);
   if (!updated) return res.status(404).json({ error: 'Feedback not found.' });
   return res.json({ feedback: updated });
 });
 
-app.get('/api/admin/logs', requireStaff, (_req, res) => {
+app.get('/api/admin/logs', requireStaff, async (_req, res) => {
   res.json({
-    agent_queries: getRecentAgentQueries(50),
-    audit_log: getAuditLogs(50),
+    agent_queries: await getRecentAgentQueries(50),
+    audit_log: await getAuditLogs(50),
   });
 });
 
@@ -1074,9 +1076,9 @@ app.get('/api/admin/logs', requireStaff, (_req, res) => {
 const publicDir = path.join(config.rootDir, 'public');
 const indexHtmlPath = path.join(publicDir, 'index.html');
 
-function renderHomeWithSeoJsonLd(req, res) {
+async function renderHomeWithSeoJsonLd(req, res) {
   const base = getBaseUrl(req);
-  const providers = listProviders({ status: 'verified' });
+  const providers = await listProviders({ status: 'verified' });
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',

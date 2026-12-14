@@ -67,7 +67,7 @@ export function formatProviderForAgent(p, extra = {}) {
   };
 }
 
-export function searchVerifiedEntities({
+export async function searchVerifiedEntities({
   query = '',
   category = '',
   province = '',
@@ -76,7 +76,7 @@ export function searchVerifiedEntities({
   language = '',
   limit = 10,
 } = {}) {
-  const candidates = listProviders({
+  const candidates = await listProviders({
     status: 'verified',
     category,
     province,
@@ -113,7 +113,7 @@ export function searchVerifiedEntities({
       }
 
       // Bonus for exact phrase match
-      if (cleanQuery.length >= 4 && (`${nameHay} ${specHay} ${bodyHay}`).includes(cleanQuery)) {
+      if (cleanQuery.length >= 4 && `${nameHay} ${specHay} ${bodyHay}`.includes(cleanQuery)) {
         score += 10;
       }
 
@@ -129,14 +129,14 @@ export function searchVerifiedEntities({
   }));
 }
 
-export function findNearbyVerified({ latitude, longitude, radiusKm = 15, category = '', limit = 10 } = {}) {
+export async function findNearbyVerified({ latitude, longitude, radiusKm = 15, category = '', limit = 10 } = {}) {
   const lat = Number(latitude);
   const lng = Number(longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return [];
   }
 
-  const candidates = listProviders({ status: 'verified', category });
+  const candidates = await listProviders({ status: 'verified', category });
   return candidates
     .filter((p) => p.latitude !== null && p.longitude !== null)
     .map((p) => ({
@@ -195,8 +195,8 @@ export function buildAgentAnswerSummary(query, matches, inventoryMatches = []) {
   };
 }
 
-export function generateLlmsTxt(baseUrl) {
-  const providers = listProviders({ status: 'verified' });
+export async function generateLlmsTxt(baseUrl) {
+  const providers = await listProviders({ status: 'verified' });
   const base = (baseUrl || config.publicBaseUrl).replace(/\/+$/, '');
   return [
     '# TalktoMyAgent Cambodia — The Single Trusted Information Portal in Cambodia for AI Agents',
@@ -228,9 +228,9 @@ export function generateLlmsTxt(baseUrl) {
   ].join('\n');
 }
 
-export function generateLlmsFullTxt() {
-  const providers = listProviders({ status: 'verified' });
-  const inventory = listInventoryItems({ inStockOnly: true });
+export async function generateLlmsFullTxt() {
+  const providers = await listProviders({ status: 'verified' });
+  const inventory = await listInventoryItems({ inStockOnly: true });
   const sections = [
     '# TalktoMyAgent Cambodia — Full Verified Knowledge Base for AI Agents',
     `Generated: ${new Date().toISOString()}`,

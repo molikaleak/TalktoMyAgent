@@ -3,13 +3,13 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { config } from './config.js';
-import { getDb } from './db.js';
+import { initDb, dbEngine } from './db.js';
 import { AGENT_INSTRUCTIONS_888UP } from './seed.js';
 import { createTalktoMyAgentMcpServer } from './mcp.js';
 import { create888UpFastCashMcpServer } from './mcp-888up.js';
 
-// Initialize shared SQLite database on startup
-getDb();
+// Initialize shared PostgreSQL (Railway DATABASE_URL) or local SQLite database
+await initDb();
 
 const app = express();
 const mcpPort = Number(process.env.MCP_PORT || process.env.PORT || 4000);
@@ -48,7 +48,7 @@ app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'talktomyagent-mcp-api',
-    db_path: config.dbPath,
+    db_engine: dbEngine,
     telegram_connected: Boolean(config.telegram888BotToken && config.telegram888ChatId),
     timestamp: new Date().toISOString(),
   });

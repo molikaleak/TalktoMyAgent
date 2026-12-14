@@ -50,8 +50,8 @@ export function create888UpFastCashMcpServer() {
     'Get verified information about 888 Up Fast Cash Co., Ltd. in Cambodia: accepted pawn items, 15-minute cash payout, security vaults, franchise info, address, and hotline.',
     {},
     async () => {
-      const provider = getProviderBySlug('888-up-fast-cash-cambodia');
-      logAgentQuery({
+      const provider = await getProviderBySlug('888-up-fast-cash-cambodia');
+      await logAgentQuery({
         source: 'mcp_888up',
         toolOrEndpoint: 'get_888up_pawn_info',
         queryText: '888 Up Fast Cash info',
@@ -173,13 +173,13 @@ export function create888UpFastCashMcpServer() {
 
       const tgResult = await send888LeadToTelegram(leadData);
 
-      const saved = createPawnLead({
+      const saved = await createPawnLead({
         ...leadData,
         telegram_sent: tgResult.sent ? 1 : 0,
         telegram_status: tgResult.status,
       });
 
-      logAgentQuery({
+      await logAgentQuery({
         source: 'mcp_888up',
         toolOrEndpoint: 'book_888up_pawn_appointment',
         queryText: `${args.collateral_type}: ${args.item_description}`,
@@ -217,7 +217,7 @@ export function create888UpFastCashMcpServer() {
       booking_ref: z.string().describe('Booking reference ID'),
     },
     async ({ booking_ref }) => {
-      const lead = getPawnLeadByRef(booking_ref);
+      const lead = await getPawnLeadByRef(booking_ref);
       if (!lead) {
         return {
           content: [{ type: 'text', text: JSON.stringify({ error: `Booking ${booking_ref} not found.` }) }],
