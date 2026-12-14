@@ -120,8 +120,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS verified_agents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent_id TEXT NOT NULL UNIQUE,
+  agent_name TEXT NOT NULL,
+  agent_platform TEXT NOT NULL DEFAULT 'custom',
+  access_token TEXT NOT NULL UNIQUE,
+  verification_method TEXT NOT NULL DEFAULT 'handshake',
+  status TEXT NOT NULL DEFAULT 'active',
+  request_count INTEGER DEFAULT 0,
+  last_seen_at TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_providers_status ON providers(verification_status);
 CREATE INDEX IF NOT EXISTS idx_providers_province ON providers(province);
 CREATE INDEX IF NOT EXISTS idx_providers_category ON providers(category);
 CREATE INDEX IF NOT EXISTS idx_inventory_provider ON inventory_items(provider_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_provider ON customer_feedback(provider_id);
+CREATE INDEX IF NOT EXISTS idx_verified_agents_token ON verified_agents(access_token);

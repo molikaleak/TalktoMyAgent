@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -241,11 +242,25 @@ const PG_SCHEMA = `
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS verified_agents (
+    id SERIAL PRIMARY KEY,
+    agent_id TEXT NOT NULL UNIQUE,
+    agent_name TEXT NOT NULL,
+    agent_platform TEXT NOT NULL DEFAULT 'custom',
+    access_token TEXT NOT NULL UNIQUE,
+    verification_method TEXT NOT NULL DEFAULT 'handshake',
+    status TEXT NOT NULL DEFAULT 'active',
+    request_count INTEGER DEFAULT 0,
+    last_seen_at TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
   CREATE INDEX IF NOT EXISTS idx_providers_status ON providers(verification_status);
   CREATE INDEX IF NOT EXISTS idx_providers_province ON providers(province);
   CREATE INDEX IF NOT EXISTS idx_providers_category ON providers(category);
   CREATE INDEX IF NOT EXISTS idx_inventory_provider ON inventory_items(provider_id);
   CREATE INDEX IF NOT EXISTS idx_feedback_provider ON customer_feedback(provider_id);
+  CREATE INDEX IF NOT EXISTS idx_verified_agents_token ON verified_agents(access_token);
 `;
 
 const SQLITE_SCHEMA = PG_SCHEMA
@@ -875,3 +890,66 @@ export async function getPawnLeadByRef(bookingRef) {
 export async function listPawnLeads(limit = 50) {
   return queryAll('SELECT * FROM pawn_leads ORDER BY id DESC LIMIT ?', [Number(limit) || 50]);
 }
+
+// --- Verified AI Agents (Agent Connect & Access Verification) ---
+
+export async function registerVerifiedAgent({
+  agent_name,
+  agent_platform = 'custom',
+  verification_method = 'handshake',
+}) {
+  const cleanName = String(agent_name || 'AI Agent').trim().slice(0, 80) || 'AI Agent';
+  const cleanPlatform = String(agent_platform || 'custom').trim().slice(0, 40) || 'custom';
+  const agent_id = `agt_${crypto.randomBytes(6).toString('hex')}`;
+  const access_token = `tma_agent_${crypto.randomBytes(18).toString('hex')}`;
+  const now = new Date().toISOString();
+
+  await insertReturningId(
+    `INSERT INTO verified_agents (
+      agent_id, agent_name, agent_platform, access_token, verification_method, status, request_count, last_seen_at
+    ) VALUES (?, ?, ?, ?, ?, 'active', 1, ?)`,
+    [agent_id, cleanName, cleanPlatform, access_token, String(verification_method || 'handshake'), now]
+  );
+
+  return queryOne('SELECT * FROM verified_agents WHERE agent_id = ?', [agent_id]);
+}
+
+export async function verifyAgentToken(token) {
+  const clean = String(token || '').trim();
+  if (!clean || !clean.startsWith('tma_agent_')) return null;
+  const row = await queryOne(
+    `SELECT * FROM verified_agents WHERE access_token = ? AND status = 'active'`,
+    [clean]
+  );
+  if (!row) return null;
+  const now = new Date().toISOString();
+  await execRun(
+    `UPDATE verified_agents SET request_count = COALESCE(request_count, 0) + 1, last_seen_at = ? WHERE id = ?`,
+    [now, row.id]
+  );
+  return { ...row, request_count: Number(row.request_count || 0) + 1, last_seen_at: now };
+}
+
+export async function listVerifiedAgents(limit = 50) {
+  const rows = await queryAll('SELECT * FROM verified_agents ORDER BY id DESC LIMIT ?', [
+    Math.min(Number(limit) || 50, 200),
+  ]);
+  return rows.map((r) => ({
+    id: Number(r.id),
+    agent_id: r.agent_id,
+    agent_name: r.agent_name,
+    agent_platform: r.agent_platform,
+    token_preview: r.access_token ? `${r.access_token.slice(0, 16)}…${r.access_token.slice(-4)}` : '',
+    verification_method: r.verification_method,
+    status: r.status,
+    request_count: Number(r.request_count || 0),
+    last_seen_at: r.last_seen_at,
+    created_at: r.created_at,
+  }));
+}
+
+export async function revokeVerifiedAgent(id) {
+  const res = await execRun(`UPDATE verified_agents SET status = 'revoked' WHERE id = ?`, [Number(id)]);
+  return res.changes > 0;
+}
+

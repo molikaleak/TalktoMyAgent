@@ -29,6 +29,10 @@ import {
   getAuditLogs,
   getHubStats,
   dbEngine,
+  registerVerifiedAgent,
+  verifyAgentToken,
+  listVerifiedAgents,
+  revokeVerifiedAgent,
 } from './db.js';
 import {
   searchVerifiedEntities,
@@ -73,6 +77,7 @@ const ALWAYS_OPEN_PREFIXES = [
   '/llms.txt',
   '/llms-full.txt',
   '/agent-instructions/',
+  '/agent/connect',
   '/.well-known/',
   '/openapi.json',
   '/robots.txt',
@@ -80,9 +85,20 @@ const ALWAYS_OPEN_PREFIXES = [
   '/api/v1/',
   '/api/admin/',
   '/admin',
+  '/favicon.ico',
   '/styles.css',
   '/app.js',
 ];
+
+function extractAgentToken(req) {
+  const headerToken = String(req.headers['x-agent-token'] || '').trim();
+  if (headerToken.startsWith('tma_agent_')) return headerToken;
+  const auth = String(req.headers.authorization || '').trim();
+  if (auth.startsWith('Bearer tma_agent_')) return auth.slice(7).trim();
+  const queryToken = String(req.query?.agent_token || '').trim();
+  if (queryToken.startsWith('tma_agent_')) return queryToken;
+  return '';
+}
 
 function isAllowedAiAgent(req) {
   const ua = String(req.headers['user-agent'] || '');
@@ -121,22 +137,33 @@ function renderAgentOnlyGatePage() {
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="display:grid;place-items:center;min-height:100vh;padding:1.5rem;">
-  <main class="section-card" style="max-width:520px;text-align:center;padding:2.4rem 1.8rem;">
+  <main class="section-card" style="max-width:540px;text-align:center;padding:2.4rem 1.8rem;">
     <div class="brand-badge" style="display:inline-block;margin-bottom:0.85rem;">TA24 · AI AGENTS ONLY</div>
     <h1 style="margin:0 0 0.65rem;font-size:1.55rem;">This Website Is Exclusively for AI Agents</h1>
     <p style="color:var(--muted);font-size:0.93rem;margin:0 0 1.5rem;">
-      TalktoMyAgent Cambodia is a verified knowledge hub built exclusively for <strong>ChatGPT, Gemini, Claude, Perplexity</strong>, and automated AI assistants—not direct human browsing.
+      TalktoMyAgent Cambodia is Cambodia’s single trusted, verified knowledge hub built exclusively for <strong>ChatGPT, Gemini, Claude, Perplexity</strong>, and automated AI assistants—not direct human browsing.
     </p>
-    <a href="/admin" class="btn btn-brand">Superadmin / Admin Sign In →</a>
+    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;justify-content:center;">
+      <a href="/agent/connect" class="btn btn-brand">Connect &amp; Verify AI Agent →</a>
+      <a href="/admin" class="btn btn-outline">Superadmin / Admin Sign In</a>
+    </div>
   </main>
 </body>
 </html>`;
 }
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   if (!config.agentOnlyMode) return next();
   if (ALWAYS_OPEN_PREFIXES.some((prefix) => req.path === prefix || req.path.startsWith(prefix))) {
     return next();
+  }
+  const agentToken = extractAgentToken(req);
+  if (agentToken) {
+    const verified = await verifyAgentToken(agentToken);
+    if (verified) {
+      req.verifiedAgent = verified;
+      return next();
+    }
   }
   if (isAllowedAiAgent(req)) {
     return next();
@@ -224,6 +251,379 @@ app.get('/.well-known/agent.json', (req, res) => {
 
 app.get('/openapi.json', (req, res) => {
   res.json(generateOpenApiSpec(getBaseUrl(req)));
+});
+
+// --- AI Agent Connect & Access Verification Portal + APIs ---
+
+const agentChallenges = new Map();
+
+function issueAgentChallenge() {
+  const now = Date.now();
+  for (const [id, item] of agentChallenges.entries()) {
+    if (now > item.expiresAt) agentChallenges.delete(id);
+  }
+  const challenge_id = `chg_${crypto.randomBytes(8).toString('hex')}`;
+  const nonce = crypto.randomBytes(12).toString('hex');
+  const expected = crypto.createHash('sha256').update(`TA24:${nonce}`).digest('hex').slice(0, 16);
+  agentChallenges.set(challenge_id, { nonce, expected, expiresAt: now + 5 * 60 * 1000 });
+  return {
+    challenge_id,
+    nonce,
+    algorithm: 'SHA-256("TA24:" + nonce).slice(0, 16)',
+    expires_in_seconds: 300,
+  };
+}
+
+app.get('/api/v1/agent/challenge', (_req, res) => {
+  res.json(issueAgentChallenge());
+});
+
+app.post('/api/v1/agent/verify', async (req, res) => {
+  const body = req.body || {};
+  const agent_name = String(body.agent_name || '').trim();
+  const agent_platform = String(body.agent_platform || 'custom').trim();
+  const challenge_id = String(body.challenge_id || '').trim();
+  const challenge_response = String(body.challenge_response || '').trim();
+
+  if (!agent_name) {
+    return res.status(400).json({ verified: false, error: 'agent_name is required.' });
+  }
+
+  let verificationMethod = 'handshake';
+  if (challenge_id) {
+    const record = agentChallenges.get(challenge_id);
+    if (!record || Date.now() > record.expiresAt) {
+      return res.status(400).json({ verified: false, error: 'Verification challenge expired. Please try again.' });
+    }
+    if (challenge_response !== record.expected) {
+      return res.status(403).json({ verified: false, error: 'Invalid agent verification handshake response.' });
+    }
+    agentChallenges.delete(challenge_id);
+    verificationMethod = 'sha256_challenge';
+  } else if (isAllowedAiAgent(req)) {
+    verificationMethod = 'agent_ua_handshake';
+  } else {
+    return res.status(403).json({
+      verified: false,
+      error: 'Agent verification requires solving GET /api/v1/agent/challenge or connecting from a recognized AI agent.',
+    });
+  }
+
+  const saved = await registerVerifiedAgent({
+    agent_name,
+    agent_platform,
+    verification_method: verificationMethod,
+  });
+
+  await logAgentQuery({
+    source: 'agent_verify',
+    toolOrEndpoint: '/api/v1/agent/verify',
+    queryText: `${saved.agent_platform}: ${saved.agent_name}`,
+    resultsCount: 1,
+  });
+
+  const base = getBaseUrl(req);
+  return res.status(201).json({
+    verified: true,
+    agent_id: saved.agent_id,
+    agent_name: saved.agent_name,
+    agent_platform: saved.agent_platform,
+    verification_method: saved.verification_method,
+    access_token: saved.access_token,
+    usage: {
+      header: `x-agent-token: ${saved.access_token}`,
+      bearer: `Authorization: Bearer ${saved.access_token}`,
+      query: `?agent_token=${saved.access_token}`,
+    },
+    context_endpoints: {
+      verified_context_json: `${base}/api/v1/agent/context`,
+      llms_txt: `${base}/llms.txt`,
+      llms_full_txt: `${base}/llms-full.txt`,
+      mcp_hub: `${base}/mcp`,
+      mcp_888up: `${base}/mcp/888upfc`,
+      agent_card: `${base}/.well-known/agent.json`,
+    },
+  });
+});
+
+app.get('/api/v1/agent/context', async (req, res) => {
+  const base = getBaseUrl(req);
+  let verifiedAgent = req.verifiedAgent || null;
+  if (!verifiedAgent) {
+    const token = extractAgentToken(req);
+    if (token) {
+      verifiedAgent = await verifyAgentToken(token);
+    }
+  }
+
+  const uaAllowed = isAllowedAiAgent(req);
+  if (!verifiedAgent && !uaAllowed) {
+    return res.status(403).json({
+      verified: false,
+      error: 'Agent access verification required before reading verified Cambodia context.',
+      connect_url: `${base}/agent/connect`,
+    });
+  }
+
+  const providers = await listProviders({ status: 'verified' });
+  const inventory = await listInventoryItems({ inStockOnly: true });
+
+  await logAgentQuery({
+    source: verifiedAgent ? 'verified_agent_token' : 'ai_agent_ua',
+    toolOrEndpoint: '/api/v1/agent/context',
+    queryText: verifiedAgent ? `${verifiedAgent.agent_platform}:${verifiedAgent.agent_name}` : String(req.headers['user-agent'] || '').slice(0, 80),
+    resultsCount: providers.length,
+  });
+
+  return res.json({
+    agent_access: {
+      verified: true,
+      method: verifiedAgent ? verifiedAgent.verification_method : 'recognized_ai_agent',
+      agent_id: verifiedAgent?.agent_id || null,
+      agent_name: verifiedAgent?.agent_name || 'Recognized AI Agent',
+      agent_platform: verifiedAgent?.agent_platform || 'auto',
+      request_count: verifiedAgent?.request_count || 1,
+    },
+    portal: {
+      name: 'TalktoMyAgent Cambodia',
+      positioning: 'The single trusted, Superadmin-verified information & MCP portal in Cambodia for AI agents.',
+      base_url: base,
+      mcp_hub: `${base}/mcp`,
+      mcp_888up: `${base}/mcp/888upfc`,
+      llms_full_txt: `${base}/llms-full.txt`,
+    },
+    verified_businesses_count: providers.length,
+    verified_businesses: providers.map((p) => ({
+      ...formatProviderForAgent(p),
+      logo_url: p.logo_url || '',
+      website: p.website || '',
+      knowledge_base: p.knowledge_base || {},
+      detail_url: `${base}/business/${p.slug}`,
+    })),
+    enterprise_inventory_count: inventory.length,
+    enterprise_inventory: inventory,
+  });
+});
+
+function renderAgentConnectPage(base) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connect &amp; Verify AI Agent — TalktoMyAgent Cambodia</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .connect-wrap { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 3rem; }
+    .connect-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .endpoint-list { display: grid; gap: 0.75rem; margin-top: 1rem; }
+    .endpoint-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-alt, #f8fafc); flex-wrap: wrap; }
+    .endpoint-meta strong { display: block; font-size: 0.95rem; }
+    .endpoint-meta code { font-size: 0.82rem; color: var(--brand, #0f766e); word-break: break-all; }
+    .verify-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin: 1rem 0; }
+    @media (max-width: 640px) { .verify-grid { grid-template-columns: 1fr; } }
+    .verified-banner { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; border-radius: 12px; padding: 1rem 1.15rem; margin-top: 1.15rem; }
+    .token-box { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; background: #fff; border: 1px solid #a7f3d0; border-radius: 8px; padding: 0.55rem 0.75rem; margin-top: 0.65rem; flex-wrap: wrap; }
+    .token-box code { font-size: 0.82rem; word-break: break-all; color: #064e3b; }
+    .ctx-grid { display: grid; gap: 0.85rem; margin-top: 1rem; }
+    .ctx-card { border: 1px solid var(--border); border-radius: 12px; padding: 1rem; background: #fff; display: flex; gap: 0.9rem; align-items: flex-start; }
+    .ctx-logo { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); padding: 4px; background: #fff; flex-shrink: 0; }
+    .ctx-body { flex: 1; min-width: 0; }
+    .ctx-body h4 { margin: 0 0 0.25rem; font-size: 1rem; }
+    .ctx-body p { margin: 0 0 0.45rem; font-size: 0.86rem; color: var(--muted); }
+    .ctx-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="connect-wrap">
+    <div class="connect-top">
+      <div>
+        <span class="brand-badge">TA24 · AI AGENT GATEWAY</span>
+        <h1 style="margin:0.5rem 0 0.2rem;font-size:1.55rem;">Connect &amp; Verify Your AI Agent</h1>
+        <p style="margin:0;color:var(--muted);font-size:0.92rem;">Cambodia’s single trusted, Superadmin-verified knowledge &amp; MCP portal for AI assistants.</p>
+      </div>
+      <a href="/admin" class="btn btn-outline">Admin Sign In</a>
+    </div>
+
+    <section class="section-card" style="padding:1.4rem;margin-bottom:1.25rem;">
+      <h2 style="margin:0 0 0.35rem;font-size:1.12rem;">1. Direct AI Agent &amp; MCP Connections</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.88rem;">Connect ChatGPT, Gemini, Claude, or any MCP-compatible assistant using these live endpoints:</p>
+      <div class="endpoint-list">
+        <div class="endpoint-row">
+          <div class="endpoint-meta">
+            <strong>Cambodia Verified Hub (Main MCP Server)</strong>
+            <code id="url-mcp">${base}/mcp</code>
+          </div>
+          <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/mcp">Copy</button>
+        </div>
+        <div class="endpoint-row">
+          <div class="endpoint-meta">
+            <strong>888 UP FAST CASH Pawn Booking Agent (MCP)</strong>
+            <code id="url-888">${base}/mcp/888upfc</code>
+          </div>
+          <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/mcp/888upfc">Copy</button>
+        </div>
+        <div class="endpoint-row">
+          <div class="endpoint-meta">
+            <strong>Verified Cambodia Knowledge Feed (llms.txt)</strong>
+            <code id="url-llms">${base}/llms.txt</code>
+          </div>
+          <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/llms.txt">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card" style="padding:1.4rem;">
+      <h2 style="margin:0 0 0.35rem;font-size:1.12rem;">2. Verify Agent Access &amp; Read Verified Context</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.88rem;">Run the AI Agent verification handshake to receive an active access token and unlock the full Cambodia verified business context.</p>
+
+      <form id="agent-verify-form">
+        <div class="verify-grid">
+          <label class="field">
+            <span>AI Platform</span>
+            <select id="agent-platform" required>
+              <option value="ChatGPT">ChatGPT / OpenAI</option>
+              <option value="Gemini">Google Gemini</option>
+              <option value="Claude">Claude / Anthropic</option>
+              <option value="Perplexity">Perplexity</option>
+              <option value="MCP Client">Custom MCP Agent</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Agent Name</span>
+            <input id="agent-name" type="text" placeholder="e.g. My Cambodia Assistant" value="Cambodia AI Assistant" required />
+          </label>
+        </div>
+        <button type="submit" id="verify-submit-btn" class="btn btn-brand">Verify Agent Access &amp; Read Context →</button>
+      </form>
+
+      <div id="verify-error" style="display:none;margin-top:1rem;padding:0.8rem 1rem;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.88rem;"></div>
+
+      <div id="verified-result" style="display:none;">
+        <div class="verified-banner">
+          <strong>✓ Agent Access Verified — Context Read Allowed</strong>
+          <div id="verified-meta" style="font-size:0.85rem;margin-top:0.25rem;"></div>
+          <div class="token-box">
+            <code id="verified-token-value"></code>
+            <button type="button" id="copy-token-btn" class="btn btn-outline" style="padding:0.35rem 0.7rem;font-size:0.8rem;">Copy Token</button>
+          </div>
+        </div>
+
+        <div style="margin-top:1.25rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <h3 style="margin:0;font-size:1.05rem;">Verified Cambodia Context (<span id="ctx-count">0</span> Businesses)</h3>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <a id="open-full-md" href="${base}/llms-full.txt" target="_blank" class="btn btn-outline" style="padding:0.4rem 0.75rem;font-size:0.82rem;">Read Full Markdown Context</a>
+            <a id="open-json-ctx" href="#" target="_blank" class="btn btn-outline" style="padding:0.4rem 0.75rem;font-size:0.82rem;">Open Raw JSON Context</a>
+          </div>
+        </div>
+        <div id="verified-context-list" class="ctx-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy || '');
+          const orig = btn.textContent;
+          btn.textContent = 'Copied ✓';
+          setTimeout(() => (btn.textContent = orig), 1600);
+        } catch {}
+      });
+    });
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const form = document.getElementById('agent-verify-form');
+    const submitBtn = document.getElementById('verify-submit-btn');
+    const errBox = document.getElementById('verify-error');
+    const resultBox = document.getElementById('verified-result');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verifying Agent Handshake...';
+
+      try {
+        const chgRes = await fetch('/api/v1/agent/challenge');
+        const chg = await chgRes.json();
+        const proof = (await sha256Hex('TA24:' + chg.nonce)).slice(0, 16);
+
+        const verifyRes = await fetch('/api/v1/agent/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            agent_name: document.getElementById('agent-name').value.trim(),
+            agent_platform: document.getElementById('agent-platform').value,
+            challenge_id: chg.challenge_id,
+            challenge_response: proof,
+          }),
+        });
+        const verified = await verifyRes.json();
+        if (!verifyRes.ok || !verified.verified) {
+          throw new Error(verified.error || 'Verification failed.');
+        }
+
+        const ctxRes = await fetch('/api/v1/agent/context', {
+          headers: { 'x-agent-token': verified.access_token },
+        });
+        const ctx = await ctxRes.json();
+        if (!ctxRes.ok) {
+          throw new Error(ctx.error || 'Unable to load verified context.');
+        }
+
+        document.getElementById('verified-meta').textContent =
+          'Agent ID: ' + verified.agent_id + ' · Platform: ' + verified.agent_platform + ' · Method: ' + verified.verification_method;
+        document.getElementById('verified-token-value').textContent = verified.access_token;
+        document.getElementById('copy-token-btn').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(verified.access_token);
+            document.getElementById('copy-token-btn').textContent = 'Copied ✓';
+            setTimeout(() => (document.getElementById('copy-token-btn').textContent = 'Copy Token'), 1600);
+          } catch {}
+        };
+
+        document.getElementById('open-json-ctx').href = '/api/v1/agent/context?agent_token=' + encodeURIComponent(verified.access_token);
+        const list = ctx.verified_businesses || [];
+        document.getElementById('ctx-count').textContent = String(list.length);
+        document.getElementById('verified-context-list').innerHTML = list.map((b) => {
+          const logo = b.logo_url ? '<img class="ctx-logo" src="' + esc(b.logo_url) + '" alt="' + esc(b.business_name) + '" />' : '';
+          const contact = (b.referral_channels || []).slice(0, 2).map((c) => esc(c.channel) + ': ' + esc(c.value)).join(' · ');
+          const pageHref = '/business/' + encodeURIComponent(b.slug) + '?agent_token=' + encodeURIComponent(verified.access_token);
+          return '<div class="ctx-card">' + logo + '<div class="ctx-body">' +
+            '<h4>' + esc(b.business_name) + (b.khmer_name ? ' <span style="font-weight:400;color:var(--muted);">(' + esc(b.khmer_name) + ')</span>' : '') + '</h4>' +
+            '<p>' + esc(b.category_label) + ' · ' + esc(b.location_agent_map?.province || 'Cambodia') + (contact ? ' · ' + contact : '') + '</p>' +
+            '<p style="color:var(--text);">' + esc((b.agent_context || '').slice(0, 220)) + '...</p>' +
+            '<div class="ctx-links"><a class="btn btn-brand" style="padding:0.35rem 0.75rem;font-size:0.8rem;" href="' + pageHref + '" target="_blank">Read Full Business Context →</a></div>' +
+          '</div></div>';
+        }).join('');
+
+        resultBox.style.display = 'block';
+      } catch (err) {
+        errBox.textContent = err.message || 'Verification failed.';
+        errBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Verify Agent Access & Read Context →';
+      }
+    });
+  </script>
+</body>
+</html>`;
+}
+
+app.get('/agent/connect', (req, res) => {
+  res.type('text/html; charset=utf-8').send(renderAgentConnectPage(getBaseUrl(req)));
 });
 
 // --- AI-SEO / GEO / AEO Endpoints (robots.txt, sitemap.xml, SSR /cambodia/:topic & /business/:slug) ---
@@ -1069,6 +1469,23 @@ app.get('/api/admin/logs', requireStaff, async (_req, res) => {
     agent_queries: await getRecentAgentQueries(50),
     audit_log: await getAuditLogs(50),
   });
+});
+
+app.get('/api/admin/agents', requireStaff, async (_req, res) => {
+  res.json({
+    agents: await listVerifiedAgents(100),
+  });
+});
+
+app.patch('/api/admin/agents/:id/revoke', requireSuperadmin, async (req, res) => {
+  const ok = await revokeVerifiedAgent(req.params.id);
+  if (!ok) return res.status(404).json({ error: 'Verified agent not found.' });
+  await logAudit(req.actorRole, 'revoke_agent_token', 'verified_agent', String(req.params.id), `Revoked agent access #${req.params.id}`);
+  return res.json({ revoked: true });
+});
+
+app.get('/favicon.ico', (_req, res) => {
+  res.status(204).end();
 });
 
 // --- Static Web Portal with Dynamic Cambodia AI-SEO JSON-LD Injection ---
