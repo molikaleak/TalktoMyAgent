@@ -785,8 +785,32 @@ function renderHumanServicePage(base) {
     }
     .nav-brand { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; color: #0f172a; font-weight: 800; font-size: 1.06rem; letter-spacing: -0.025em; }
     .nav-links { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
-    .nav-links a { color: #475569; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: color 0.15s ease; }
-    .nav-links a:hover { color: #059669; }
+    .nav-links a:not(.btn) { color: #475569; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: color 0.15s ease; }
+    .nav-links a:not(.btn):hover { color: #059669; }
+    .nav-links a.btn-brand { color: #ffffff; }
+    .onboard-card .field { display: flex; flex-direction: column; gap: 0.4rem; }
+    .onboard-card .field span { font-size: 0.83rem; font-weight: 600; color: #334155; }
+    .onboard-card .field input,
+    .onboard-card .field select,
+    .onboard-card .field textarea {
+      width: 100%;
+      padding: 0.72rem 0.9rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .onboard-card .field input:focus,
+    .onboard-card .field select:focus,
+    .onboard-card .field textarea:focus {
+      border-color: #059669;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+    }
 
     .hero {
       background: radial-gradient(circle at 82% 18%, rgba(16, 185, 129, 0.34) 0%, rgba(6, 78, 59, 0.85) 36%, #0f172a 82%);
@@ -1035,11 +1059,11 @@ function renderHumanServicePage(base) {
             <input id="ob-phone" type="text" placeholder="e.g. 012 345 678 / @yourshop" required />
           </label>
         </div>
-        <label class="field" style="display:block;margin-bottom:1rem;">
+        <label class="field" style="margin-bottom:1rem;">
           <span>Facebook Page or Website (optional)</span>
           <input id="ob-facebook" type="text" placeholder="https://facebook.com/yourbusiness" />
         </label>
-        <label class="field" style="display:block;margin-bottom:1.35rem;">
+        <label class="field" style="margin-bottom:1.35rem;">
           <span>Products, Services &amp; Branches</span>
           <textarea id="ob-services" rows="3" placeholder="Tell us about your products, pricing, opening hours, and branches..."></textarea>
         </label>
