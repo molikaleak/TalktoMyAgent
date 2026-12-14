@@ -13,7 +13,7 @@ export const ALLOWED_OFFICIAL_PLATFORMS = [
 const OFFICIAL_PROVIDER_RULES = [
   {
     provider: 'OpenAI / ChatGPT',
-    pattern: /(GPTBot|OAI-SearchBot|ChatGPT-User|ChatGPT|OpenAI)/i,
+    pattern: /(GPTBot|OAI-SearchBot|ChatGPT-User|ChatGPT|OpenAI|bingbot)/i,
   },
   {
     provider: 'OpenAI Codex',
@@ -29,11 +29,15 @@ const OFFICIAL_PROVIDER_RULES = [
   },
   {
     provider: 'Anthropic Claude',
-    pattern: /(ClaudeBot|Claude-Web|Claude-User|ClaudeCode|Claude-Code|Claude-Desktop|Claude|anthropic-ai|Anthropic)/i,
+    pattern: /(ClaudeBot|Claude-Web|Claude-User|Claude-SearchBot|ClaudeCode|Claude-Code|Claude-Desktop|Claude|anthropic-ai|Anthropic)/i,
   },
   {
     provider: 'Perplexity',
     pattern: /(PerplexityBot|Perplexity-User|Perplexity)/i,
+  },
+  {
+    provider: 'Official AI Search Crawler',
+    pattern: /(Applebot-Extended|Applebot|Meta-ExternalAgent|DuckAssistBot|YouBot)/i,
   },
 ];
 
@@ -45,6 +49,9 @@ const HUMAN_BROWSER_UA_PATTERN =
 
 const UNOFFICIAL_HTTP_TOOL_PATTERN =
   /(curl\/|wget\/|python-requests|httpx|aiohttp|axios|node-fetch|undici|Go-http-client|okhttp|PostmanRuntime|Insomnia)/i;
+
+const VALID_MCP_RPC_METHOD_PATTERN =
+  /^(initialize|notifications\/[a-zA-Z0-9_/-]+|ping|tools\/(list|call)|resources\/(list|read|templates\/list|subscribe|unsubscribe)|prompts\/(list|get)|logging\/setLevel|completion\/complete)$/;
 
 export function detectOfficialAiAgent(req) {
   const ua = String(req.headers['user-agent'] || '').trim();
@@ -84,6 +91,15 @@ export function isHumanBrowser(req) {
     return true;
   }
   return HUMAN_BROWSER_UA_PATTERN.test(ua);
+}
+
+export function isValidMcpJsonRpcRequest(req) {
+  if (req.method !== 'POST') return false;
+  if (isHumanBrowser(req)) return false;
+  const body = req.body;
+  if (!body || typeof body !== 'object') return false;
+  if (body.jsonrpc !== '2.0' || typeof body.method !== 'string') return false;
+  return VALID_MCP_RPC_METHOD_PATTERN.test(body.method);
 }
 
 export function isUnofficialTool(req) {

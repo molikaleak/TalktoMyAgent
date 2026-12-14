@@ -11,6 +11,7 @@ import {
   ALLOWED_OFFICIAL_PLATFORMS,
   detectOfficialAiAgent,
   isHumanBrowser,
+  isValidMcpJsonRpcRequest,
 } from './official-agents.js';
 
 // Initialize shared PostgreSQL (Railway DATABASE_URL) or local SQLite database
@@ -29,17 +30,27 @@ app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
 function getBaseUrl(req) {
-  const configured = (process.env.MCP_PUBLIC_BASE_URL || process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
-  if (configured && !/localhost|127\.0\.0\.1/i.test(configured)) {
-    return configured;
-  }
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (host && !/localhost|127\.0\.0\.1|up\.railway\.app/i.test(host)) {
+    return `${proto}://${host}`;
+  }
+  const configured = (process.env.MCP_PUBLIC_BASE_URL || process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+  if (configured && !/localhost|127\.0\.0\.1|up\.railway\.app/i.test(configured)) {
+    return configured;
+  }
   if (host) return `${proto}://${host}`;
-  return `http://localhost:${mcpPort}`;
+  return config.publicBaseUrl;
 }
 
 async function checkMcpAuth(req, res, next) {
+  if (isHumanBrowser(req)) {
+    return res.status(403).json({
+      error:
+        'MCP access denied. Human browsers cannot browse the MCP server. Only official AI agents may connect.',
+      allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
+    });
+  }
   const auth = req.headers.authorization || '';
   const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   if (config.mcpApiKey && bearer !== config.mcpApiKey) {
@@ -51,16 +62,19 @@ async function checkMcpAuth(req, res, next) {
     return next();
   }
   const agentToken = String(req.headers['x-agent-token'] || '').trim() || (bearer.startsWith('tma_agent_') ? bearer : '');
-  if (agentToken && !isHumanBrowser(req)) {
+  if (agentToken) {
     const verified = await verifyAgentToken(agentToken);
     if (verified) {
       req.verifiedAgent = verified;
       return next();
     }
   }
+  if (isValidMcpJsonRpcRequest(req) || ['GET', 'HEAD', 'OPTIONS', 'DELETE'].includes(req.method)) {
+    return next();
+  }
   return res.status(403).json({
     error:
-      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Google Antigravity, Anthropic Claude, Perplexity) or verified official agent tokens may connect.',
+      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Google Antigravity, Anthropic Claude, Perplexity) or valid Streamable HTTP MCP JSON-RPC requests may connect.',
     allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
   });
 }
@@ -113,10 +127,20 @@ app.post('/mcp', checkMcpAuth, async (req, res) => {
 });
 
 app.get('/mcp', checkMcpAuth, (req, res) => {
+  const accept = String(req.headers.accept || '');
+  if (accept.includes('text/event-stream') && !accept.includes('text/html') && !accept.includes('application/json')) {
+    return res
+      .status(405)
+      .set('Allow', 'POST')
+      .json({ error: 'Stateless Streamable HTTP MCP endpoint: send JSON-RPC 2.0 requests via POST.' });
+  }
   const base = getBaseUrl(req);
   res.json({
+    status: 'operational',
     protocol: 'Model Context Protocol (Streamable HTTP)',
+    protocol_versions: ['2024-11-05', '2025-03-26'],
     endpoint: `${base}/mcp`,
+    method: 'POST',
     dedicated_agents: { '888_up_fast_cash': `${base}/mcp/888upfc` },
     tools: [
       'search_cambodia_verified',
@@ -125,6 +149,10 @@ app.get('/mcp', checkMcpAuth, (req, res) => {
       'search_enterprise_inventory',
       'submit_verified_feedback',
       'list_cambodia_hub_coverage',
+      'get_pawn_onboarding_checklist',
+      'get_888up_pawn_info',
+      'book_888up_pawn_appointment',
+      'check_888up_booking_status',
     ],
   });
 });
@@ -150,11 +178,22 @@ app.post('/mcp/888upfc', checkMcpAuth, async (req, res) => {
 });
 
 app.get('/mcp/888upfc', checkMcpAuth, (req, res) => {
+  const accept = String(req.headers.accept || '');
+  if (accept.includes('text/event-stream') && !accept.includes('text/html') && !accept.includes('application/json')) {
+    return res
+      .status(405)
+      .set('Allow', 'POST')
+      .json({ error: 'Stateless Streamable HTTP MCP endpoint: send JSON-RPC 2.0 requests via POST.' });
+  }
   const base = getBaseUrl(req);
   res.json({
+    status: 'operational',
     agent: '888 UP FAST CASH Cambodia MCP Agent',
+    protocol: 'Model Context Protocol (Streamable HTTP)',
+    protocol_versions: ['2024-11-05', '2025-03-26'],
     lead_recipient: config.telegramRecipientName,
     endpoint: `${base}/mcp/888upfc`,
+    method: 'POST',
     telegram_connected: Boolean(config.telegram888BotToken && config.telegram888ChatId),
     tools: [
       'get_pawn_onboarding_checklist',
@@ -163,6 +202,10 @@ app.get('/mcp/888upfc', checkMcpAuth, (req, res) => {
       'check_888up_booking_status',
     ],
   });
+});
+
+app.delete(['/mcp', '/mcp/888upfc'], (_req, res) => {
+  res.status(405).set('Allow', 'POST, GET').end();
 });
 
 app.listen(mcpPort, config.host, () => {
