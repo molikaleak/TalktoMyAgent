@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node --no-warnings src/server.js",
     "dev": "node --watch --no-warnings src/server.js",
+    "start:mcp": "node --no-warnings src/mcp-server.js",
+    "dev:mcp": "node --watch --no-warnings src/mcp-server.js",
     "db:init": "node --no-warnings src/init-db.js",
     "mcp:stdio": "node --no-warnings src/mcp-stdio.js"
   },

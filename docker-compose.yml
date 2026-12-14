@@ -1,0 +1,30 @@
+services:
+  web-portal-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - PORT=3000
+      - DB_PATH=/app/data/talktomyagent.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  mcp-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    ports:
+      - "4000:4000"
+    env_file:
+      - .env
+    environment:
+      - MCP_PORT=4000
+      - DB_PATH=/app/data/talktomyagent.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
