@@ -195,9 +195,9 @@ export function buildAgentAnswerSummary(query, matches, inventoryMatches = []) {
   };
 }
 
-export function generateLlmsTxt() {
+export function generateLlmsTxt(baseUrl) {
   const providers = listProviders({ status: 'verified' });
-  const base = config.publicBaseUrl;
+  const base = (baseUrl || config.publicBaseUrl).replace(/\/+$/, '');
   return [
     '# TalktoMyAgent Cambodia — Verified Cambodia Context Hub for AI Agents (ChatGPT, Gemini, Claude, Perplexity)',
     '',
@@ -308,8 +308,8 @@ export function generateLlmsFullTxt() {
   return sections.join('\n');
 }
 
-export function generateAgentCard() {
-  const base = config.publicBaseUrl;
+export function generateAgentCard(baseUrl) {
+  const base = (baseUrl || config.publicBaseUrl).replace(/\/+$/, '');
   return {
     name: 'TalktoMyAgent Cambodia Verified Hub',
     description:
@@ -353,8 +353,8 @@ export function generateAgentCard() {
   };
 }
 
-export function generateOpenApiSpec() {
-  const base = config.publicBaseUrl;
+export function generateOpenApiSpec(baseUrl) {
+  const base = (baseUrl || config.publicBaseUrl).replace(/\/+$/, '');
   return {
     openapi: '3.1.0',
     info: {

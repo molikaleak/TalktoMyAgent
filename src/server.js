@@ -99,8 +99,15 @@ function isAllowedAiAgent(req) {
   return false;
 }
 
+function getBaseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/+$/, '');
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (host) return `${proto}://${host}`;
+  return config.publicBaseUrl;
+}
+
 function renderAgentOnlyGatePage() {
-  const base = config.publicBaseUrl;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -110,17 +117,12 @@ function renderAgentOnlyGatePage() {
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="display:grid;place-items:center;min-height:100vh;padding:1.5rem;">
-  <main class="section-card" style="max-width:560px;text-align:center;padding:2.2rem 1.8rem;">
+  <main class="section-card" style="max-width:520px;text-align:center;padding:2.4rem 1.8rem;">
     <div class="brand-badge" style="display:inline-block;margin-bottom:0.85rem;">TA24 · AI AGENTS ONLY</div>
-    <h1 style="margin:0 0 0.6rem;font-size:1.55rem;">This Website Is Exclusively for AI Agents</h1>
-    <p style="color:var(--muted);font-size:0.92rem;margin:0 0 1.25rem;">
-      TalktoMyAgent Cambodia is a verified knowledge &amp; MCP hub built for <strong>ChatGPT, Gemini, Claude, Perplexity</strong>, and automated AI assistants—not direct human browsing.
+    <h1 style="margin:0 0 0.65rem;font-size:1.55rem;">This Website Is Exclusively for AI Agents</h1>
+    <p style="color:var(--muted);font-size:0.93rem;margin:0 0 1.5rem;">
+      TalktoMyAgent Cambodia is a verified knowledge hub built exclusively for <strong>ChatGPT, Gemini, Claude, Perplexity</strong>, and automated AI assistants—not direct human browsing.
     </p>
-    <div style="background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:0.85rem;font-size:0.84rem;margin-bottom:1.25rem;">
-      <strong>Connect your AI Assistant:</strong><br/>
-      <code>${base}/mcp</code><br/>
-      <span style="color:var(--muted);">888 Up Fast Cash Booking Agent: <code>${base}/mcp/888upfc</code></span>
-    </div>
     <a href="/admin" class="btn btn-brand">Superadmin / Admin Sign In →</a>
   </main>
 </body>
@@ -202,9 +204,9 @@ function checkMcpAuth(req, res, next) {
 
 // --- Agent Discovery Standards ---
 
-app.get('/llms.txt', (_req, res) => {
+app.get('/llms.txt', (req, res) => {
   logAgentQuery({ source: 'llms_txt', toolOrEndpoint: '/llms.txt', resultsCount: 1 });
-  res.type('text/plain; charset=utf-8').send(generateLlmsTxt());
+  res.type('text/plain; charset=utf-8').send(generateLlmsTxt(getBaseUrl(req)));
 });
 
 app.get('/llms-full.txt', (_req, res) => {
@@ -212,12 +214,12 @@ app.get('/llms-full.txt', (_req, res) => {
   res.type('text/plain; charset=utf-8').send(generateLlmsFullTxt());
 });
 
-app.get('/.well-known/agent.json', (_req, res) => {
-  res.json(generateAgentCard());
+app.get('/.well-known/agent.json', (req, res) => {
+  res.json(generateAgentCard(getBaseUrl(req)));
 });
 
-app.get('/openapi.json', (_req, res) => {
-  res.json(generateOpenApiSpec());
+app.get('/openapi.json', (req, res) => {
+  res.json(generateOpenApiSpec(getBaseUrl(req)));
 });
 
 // --- AI-SEO / GEO / AEO Endpoints (robots.txt, sitemap.xml, SSR /cambodia/:topic & /business/:slug) ---
@@ -246,8 +248,8 @@ const CAMBODIA_TOPICS = {
   },
 };
 
-app.get('/robots.txt', (_req, res) => {
-  const base = config.publicBaseUrl;
+app.get('/robots.txt', (req, res) => {
+  const base = getBaseUrl(req);
   res.type('text/plain; charset=utf-8').send(
     [
       'User-agent: *',
@@ -296,8 +298,8 @@ app.get('/agent-instructions/888upfc', (_req, res) => {
   res.type('text/plain; charset=utf-8').send(AGENT_INSTRUCTIONS_888UP);
 });
 
-app.get('/sitemap.xml', (_req, res) => {
-  const base = config.publicBaseUrl;
+app.get('/sitemap.xml', (req, res) => {
+  const base = getBaseUrl(req);
   const providers = listProviders({ status: 'verified' });
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
@@ -330,7 +332,7 @@ function escapeHtml(str) {
 app.get('/cambodia/:topic', (req, res) => {
   const topic = CAMBODIA_TOPICS[req.params.topic];
   if (!topic) return res.status(404).send('Cambodia topic not found.');
-  const base = config.publicBaseUrl;
+  const base = getBaseUrl(req);
   const all = listProviders({ status: 'verified' }).filter((p) => topic.categories.includes(p.category));
 
   const itemListSchema = {
@@ -395,7 +397,7 @@ app.get('/business/:slug', (req, res) => {
   if (!p) {
     return res.status(404).send('Verified business not found.');
   }
-  const base = config.publicBaseUrl;
+  const base = getBaseUrl(req);
   const inv = listInventoryItems({ providerId: p.id, inStockOnly: true });
   const schemaType =
     p.category === 'pharmacy'
@@ -1058,8 +1060,8 @@ app.get('/api/admin/logs', requireStaff, (_req, res) => {
 const publicDir = path.join(config.rootDir, 'public');
 const indexHtmlPath = path.join(publicDir, 'index.html');
 
-function renderHomeWithSeoJsonLd(_req, res) {
-  const base = config.publicBaseUrl;
+function renderHomeWithSeoJsonLd(req, res) {
+  const base = getBaseUrl(req);
   const providers = listProviders({ status: 'verified' });
   const websiteSchema = {
     '@context': 'https://schema.org',
