@@ -36,8 +36,11 @@ function showToast(msg) {
   setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-// --- Portal Switching (ONLY 2 Portals) ---
+// --- Portal Switching (ONLY accessible after Superadmin / Admin login) ---
 function switchPortal(name) {
+  if (!state.adminPassword && name !== 'manage') {
+    return;
+  }
   document.querySelectorAll('.portal-view').forEach((v) => v.classList.remove('active'));
   document.getElementById(`portal-${name}`).classList.add('active');
   if (name === 'connect') loadMarketplace();
@@ -50,6 +53,16 @@ document.getElementById('brand-home').addEventListener('click', (e) => {
 });
 document.getElementById('btn-portal-connect').addEventListener('click', () => switchPortal('connect'));
 document.getElementById('btn-portal-manage').addEventListener('click', () => switchPortal('manage'));
+document.getElementById('btn-logout')?.addEventListener('click', () => {
+  state.adminEmail = '';
+  state.adminPassword = '';
+  state.adminRole = '';
+  document.getElementById('main-header').style.display = 'none';
+  document.getElementById('admin-workspace').style.display = 'none';
+  document.getElementById('admin-login-box').style.display = 'block';
+  document.getElementById('admin-login-form').reset();
+  switchPortal('manage');
+});
 
 // Connection link
 const connectUrl = `${window.location.origin}/mcp`;
@@ -309,6 +322,7 @@ document.getElementById('admin-login-form').addEventListener('submit', async (e)
   state.adminEmail = email;
   state.adminPassword = pw;
   state.adminRole = data.role;
+  document.getElementById('main-header').style.display = 'block';
   document.getElementById('admin-login-box').style.display = 'none';
   document.getElementById('admin-workspace').style.display = 'block';
   document.getElementById('admin-role-label').textContent = `Signed in as ${data.role.toUpperCase()} (${email})`;
@@ -488,9 +502,5 @@ document.getElementById('btn-dismiss-patch').addEventListener('click', async () 
   await loadAdminData();
 });
 
-// Initial load
-if (window.location.pathname.startsWith('/admin')) {
-  switchPortal('manage');
-} else {
-  loadMarketplace();
-}
+// Initial load — stay locked on Superadmin Sign In until authenticated
+switchPortal('manage');

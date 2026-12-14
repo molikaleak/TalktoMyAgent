@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header" id="main-header" style="display:none;">
     <div class="header-inner">
       <a href="#" class="brand" id="brand-home">
         <div class="brand-badge">TA24</div>
@@ -47,6 +47,7 @@
       <div class="header-actions">
         <button class="btn btn-brand" id="btn-portal-connect">1. Connect AI Agent</button>
         <button class="btn btn-accent" id="btn-portal-manage">2. Manage &amp; Edit</button>
+        <button class="btn btn-sm" id="btn-logout">Sign Out</button>
       </div>
     </div>
   </header>
@@ -54,8 +55,9 @@
   <main class="container">
     <!-- ============================================================
          PORTAL 1: KHMER24-STYLE CONNECTION & VERIFIED MARKETPLACE
+         (Visible ONLY after Superadmin / Admin login)
     ============================================================ -->
-    <section id="portal-connect" class="portal-view active">
+    <section id="portal-connect" class="portal-view">
       <div class="connect-strip">
         <div>
           <h1>Connect ChatGPT, Gemini &amp; Claude to Verified Cambodia Businesses</h1>
@@ -150,7 +152,7 @@
     <!-- ============================================================
          PORTAL 2: SUPERADMIN / ADMIN LISTING & EDIT / PATCH
     ============================================================ -->
-    <section id="portal-manage" class="portal-view">
+    <section id="portal-manage" class="portal-view active">
       <!-- Local Login Gate -->
       <div class="section-card" id="admin-login-box" style="max-width:480px; margin:2rem auto;">
         <h2 style="margin:0 0 0.35rem;">Superadmin &amp; Admin Sign In</h2>
