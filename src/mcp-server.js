@@ -3,10 +3,15 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { config } from './config.js';
-import { initDb, dbEngine } from './db.js';
+import { initDb, dbEngine, verifyAgentToken } from './db.js';
 import { AGENT_INSTRUCTIONS_888UP } from './seed.js';
 import { createTalktoMyAgentMcpServer } from './mcp.js';
 import { create888UpFastCashMcpServer } from './mcp-888up.js';
+import {
+  ALLOWED_OFFICIAL_PLATFORMS,
+  detectOfficialAiAgent,
+  isHumanBrowser,
+} from './official-agents.js';
 
 // Initialize shared PostgreSQL (Railway DATABASE_URL) or local SQLite database
 await initDb();
@@ -34,14 +39,30 @@ function getBaseUrl(req) {
   return `http://localhost:${mcpPort}`;
 }
 
-function checkMcpAuth(req, res, next) {
-  if (!config.mcpApiKey) return next();
+async function checkMcpAuth(req, res, next) {
   const auth = req.headers.authorization || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (token !== config.mcpApiKey) {
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (config.mcpApiKey && bearer !== config.mcpApiKey) {
     return res.status(401).json({ error: 'Invalid or missing MCP Bearer token.' });
   }
-  return next();
+  const official = detectOfficialAiAgent(req);
+  if (official) {
+    req.officialAgent = official;
+    return next();
+  }
+  const agentToken = String(req.headers['x-agent-token'] || '').trim() || (bearer.startsWith('tma_agent_') ? bearer : '');
+  if (agentToken && !isHumanBrowser(req)) {
+    const verified = await verifyAgentToken(agentToken);
+    if (verified) {
+      req.verifiedAgent = verified;
+      return next();
+    }
+  }
+  return res.status(403).json({
+    error:
+      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) or verified official agent tokens may connect.',
+    allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
+  });
 }
 
 app.get('/health', (_req, res) => {

@@ -53,6 +53,12 @@ import {
   validatePawnOnboardingLead,
   verifyTelegramBotConnection,
 } from './telegram.js';
+import {
+  ALLOWED_OFFICIAL_PLATFORMS,
+  detectOfficialAiAgent,
+  isOfficialPlatformName,
+  isHumanBrowser,
+} from './official-agents.js';
 
 await getDb();
 
@@ -67,13 +73,7 @@ app.use(
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
-// --- AI-Agent-Only Access Gate (Blocks regular human browsers; allows AI agents, crawlers, MCP & /admin) ---
-
-const AI_AGENT_UA_PATTERN =
-  /(GPTBot|OAI-SearchBot|ChatGPT-User|Googlebot|Google-Extended|ClaudeBot|Claude-Web|anthropic-ai|PerplexityBot|Applebot|Applebot-Extended|Meta-ExternalAgent|bingbot|DuckAssistBot|CCBot|Bytespider|Amazonbot|YouBot|Cohere|Mistral|Gemini|OpenAI|MCP|ModelContextProtocol|curl\/|wget\/|python-requests|httpx|aiohttp|axios|node-fetch|undici|Go-http-client|okhttp|PostmanRuntime)/i;
-
-const HUMAN_BROWSER_UA_PATTERN =
-  /(Mozilla\/5\.0.*(Chrome|Safari|Firefox|Edg|Opera|OPR|Mobile))/i;
+// --- Official AI-Agent-Only Access Gate (Only official ChatGPT, Codex, Gemini, Claude, Perplexity & /admin) ---
 
 const ALWAYS_OPEN_PREFIXES = [
   '/about',
@@ -106,25 +106,9 @@ function extractAgentToken(req) {
 }
 
 function isAllowedAiAgent(req) {
-  const ua = String(req.headers['user-agent'] || '');
-  const accept = String(req.headers.accept || '');
-  if (AI_AGENT_UA_PATTERN.test(ua)) return true;
-  if (req.headers['x-agent-client'] || req.headers['x-admin-password']) return true;
-  if (
-    accept.includes('application/json') ||
-    accept.includes('text/event-stream') ||
-    accept.includes('text/markdown')
-  ) {
-    return true;
-  }
-  if (!ua.trim()) return true;
+  if (detectOfficialAiAgent(req)) return true;
+  if (resolveRole(req)) return true;
   return false;
-}
-
-function isHumanBrowser(req) {
-  const ua = String(req.headers['user-agent'] || '');
-  if (isAllowedAiAgent(req)) return false;
-  return HUMAN_BROWSER_UA_PATTERN.test(ua);
 }
 
 function getBaseUrl(req) {
@@ -340,13 +324,34 @@ function requireSuperadmin(req, res, next) {
   return next();
 }
 
-function checkMcpAuth(req, res, next) {
-  if (!config.mcpApiKey) return next();
-  const token = extractSecret(req);
-  if (token !== config.mcpApiKey) {
-    return res.status(401).json({ error: 'Invalid or missing MCP Bearer token.' });
+async function checkMcpAuth(req, res, next) {
+  if (config.mcpApiKey) {
+    const token = extractSecret(req);
+    if (token !== config.mcpApiKey) {
+      return res.status(401).json({ error: 'Invalid or missing MCP Bearer token.' });
+    }
   }
-  return next();
+  const official = detectOfficialAiAgent(req);
+  if (official) {
+    req.officialAgent = official;
+    return next();
+  }
+  const agentToken = extractAgentToken(req);
+  if (agentToken && !isHumanBrowser(req)) {
+    const verified = await verifyAgentToken(agentToken);
+    if (verified) {
+      req.verifiedAgent = verified;
+      return next();
+    }
+  }
+  if (resolveRole(req)) {
+    return next();
+  }
+  return res.status(403).json({
+    error:
+      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) or verified official agent tokens may connect.',
+    allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
+  });
 }
 
 // --- Agent Discovery Standards ---
@@ -390,30 +395,46 @@ function issueAgentChallenge() {
   };
 }
 
-app.get('/api/v1/agent/challenge', (_req, res) => {
-  res.json(issueAgentChallenge());
+app.get('/api/v1/agent/challenge', (req, res) => {
+  const official = detectOfficialAiAgent(req);
+  if (!official) {
+    return res.status(403).json({
+      verified: false,
+      error:
+        'Auth challenge rejected. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) may initiate auth exchange.',
+      allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
+    });
+  }
+  res.json({ ...issueAgentChallenge(), detected_official_provider: official.provider });
 });
 
 app.post('/api/v1/agent/verify', async (req, res) => {
-  if (isHumanBrowser(req)) {
+  const official = detectOfficialAiAgent(req);
+  if (!official || isHumanBrowser(req)) {
     return res.status(403).json({
       verified: false,
-      error: 'Human web browsers are not allowed to access the Agent Portal. Please connect from an AI Agent or MCP client, or visit /about.',
+      error:
+        'Auth exchange rejected. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) are permitted to exchange authentication tokens.',
+      allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
       human_service_url: `${getBaseUrl(req)}/about`,
     });
   }
 
   const body = req.body || {};
-  const agent_name = String(body.agent_name || '').trim();
-  const agent_platform = String(body.agent_platform || 'custom').trim();
+  const agent_name = String(body.agent_name || official.provider).trim();
+  const agent_platform = String(body.agent_platform || official.provider).trim();
   const challenge_id = String(body.challenge_id || '').trim();
   const challenge_response = String(body.challenge_response || '').trim();
 
-  if (!agent_name) {
-    return res.status(400).json({ verified: false, error: 'agent_name is required.' });
+  if (body.agent_platform && !isOfficialPlatformName(body.agent_platform)) {
+    return res.status(403).json({
+      verified: false,
+      error: `Unsupported agent_platform "${body.agent_platform}". Only official AI agents are allowed.`,
+      allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
+    });
   }
 
-  let verificationMethod = 'handshake';
+  let verificationMethod = `official_${official.provider.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
   if (challenge_id) {
     const record = agentChallenges.get(challenge_id);
     if (!record || Date.now() > record.expiresAt) {
@@ -423,32 +444,26 @@ app.post('/api/v1/agent/verify', async (req, res) => {
       return res.status(403).json({ verified: false, error: 'Invalid agent verification handshake response.' });
     }
     agentChallenges.delete(challenge_id);
-    verificationMethod = 'sha256_challenge';
-  } else if (isAllowedAiAgent(req)) {
-    verificationMethod = 'agent_ua_handshake';
-  } else {
-    return res.status(403).json({
-      verified: false,
-      error: 'Agent verification requires solving GET /api/v1/agent/challenge or connecting from a recognized AI agent.',
-    });
+    verificationMethod = `${verificationMethod}_sha256`;
   }
 
   const saved = await registerVerifiedAgent({
     agent_name,
-    agent_platform,
+    agent_platform: official.provider,
     verification_method: verificationMethod,
   });
 
   await logAgentQuery({
-    source: 'agent_verify',
+    source: 'official_agent_verify',
     toolOrEndpoint: '/api/v1/agent/verify',
-    queryText: `${saved.agent_platform}: ${saved.agent_name}`,
+    queryText: `${official.provider} (${official.matched}): ${saved.agent_name}`,
     resultsCount: 1,
   });
 
   const base = getBaseUrl(req);
   return res.status(201).json({
     verified: true,
+    official_provider: official.provider,
     agent_id: saved.agent_id,
     agent_name: saved.agent_name,
     agent_platform: saved.agent_platform,
@@ -489,11 +504,13 @@ app.get('/api/v1/agent/context', async (req, res) => {
     }
   }
 
-  const uaAllowed = isAllowedAiAgent(req);
-  if (!verifiedAgent && !uaAllowed) {
+  const official = detectOfficialAiAgent(req);
+  if (!verifiedAgent && !official) {
     return res.status(403).json({
       verified: false,
-      error: 'Agent access verification required before reading verified Cambodia context.',
+      error:
+        'Access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) or verified official agent tokens can read context.',
+      allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
       mcp_gateway: `${base}/agent/mcp`,
     });
   }
@@ -502,24 +519,27 @@ app.get('/api/v1/agent/context', async (req, res) => {
   const inventory = await listInventoryItems({ inStockOnly: true });
 
   await logAgentQuery({
-    source: verifiedAgent ? 'verified_agent_token' : 'ai_agent_ua',
+    source: verifiedAgent ? 'verified_agent_token' : 'official_ai_agent',
     toolOrEndpoint: '/api/v1/agent/context',
-    queryText: verifiedAgent ? `${verifiedAgent.agent_platform}:${verifiedAgent.agent_name}` : String(req.headers['user-agent'] || '').slice(0, 80),
+    queryText: verifiedAgent
+      ? `${verifiedAgent.agent_platform}:${verifiedAgent.agent_name}`
+      : `${official.provider} (${official.matched})`,
     resultsCount: providers.length,
   });
 
   return res.json({
     agent_access: {
       verified: true,
-      method: verifiedAgent ? verifiedAgent.verification_method : 'recognized_ai_agent',
+      official_provider: official?.provider || verifiedAgent?.agent_platform || 'Official AI Agent',
+      method: verifiedAgent ? verifiedAgent.verification_method : 'official_ai_agent_allowlist',
       agent_id: verifiedAgent?.agent_id || null,
-      agent_name: verifiedAgent?.agent_name || 'Recognized AI Agent',
-      agent_platform: verifiedAgent?.agent_platform || 'auto',
+      agent_name: verifiedAgent?.agent_name || official?.provider || 'Official AI Agent',
+      agent_platform: verifiedAgent?.agent_platform || official?.provider || 'Official AI Agent',
       request_count: verifiedAgent?.request_count || 1,
     },
     portal: {
       name: 'TalktoMyAgent Cambodia',
-      positioning: 'The single trusted, Superadmin-verified information & MCP portal in Cambodia for AI agents.',
+      positioning: 'The single trusted, Superadmin-verified information & MCP portal in Cambodia for official AI agents.',
       base_url: base,
       mcp_hub: `${base}/mcp`,
       mcp_888up: `${base}/mcp/888upfc`,
@@ -596,13 +616,13 @@ function renderAgentMcpHandoffPage(base) {
 </head>
 <body>
   <main class="mcp-card">
-    <div class="lock-pill">🔒 HUMAN BROWSING BLOCKED · MCP &amp; AI AGENTS ONLY</div>
+    <div class="lock-pill">🔒 OFFICIAL AI AGENTS ONLY · HUMAN BROWSING BLOCKED</div>
     <h1 style="margin:0 0 0.45rem;font-size:1.55rem;">TalktoMyAgent MCP Server Gateway</h1>
     <p style="margin:0;color:#475569;font-size:0.92rem;line-height:1.55;">
-      Our verified Agent Portal is strictly restricted to automated <strong>AI Agents &amp; MCP Clients</strong> (ChatGPT, Gemini, Claude, Perplexity). Human web browsers cannot view or browse the Agent Portal.
+      Auth exchange and MCP access are strictly restricted to official AI agents: <strong>ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, and Perplexity</strong>. Human web browsers and unofficial scripts cannot access the Agent Portal.
     </p>
     <p style="margin:0.75rem 0 0;color:#475569;font-size:0.88rem;">
-      To connect an AI assistant, paste one of our live MCP endpoints into your AI agent’s MCP settings:
+      To connect an official AI assistant, paste one of our live MCP endpoints into its MCP settings:
     </p>
 
     <div class="endpoint-list">
@@ -652,10 +672,12 @@ function renderAgentMcpHandoffPage(base) {
 
 function handleAgentMcpRoute(req, res) {
   const base = getBaseUrl(req);
-  if (!isHumanBrowser(req)) {
+  const official = detectOfficialAiAgent(req);
+  if (official) {
     return res.json({
-      portal: 'TalktoMyAgent Cambodia — AI Agent MCP Gateway',
+      portal: 'TalktoMyAgent Cambodia — Official AI Agent MCP Gateway',
       access: 'granted',
+      official_provider: official.provider,
       agent_only: true,
       mcp_hub: `${base}/mcp`,
       mcp_888up: `${base}/mcp/888upfc`,

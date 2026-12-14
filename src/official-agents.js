@@ -1,0 +1,82 @@
+// Official AI Agent Allowlist — Only official AI agents (ChatGPT, OpenAI Codex,
+// Google Gemini, Anthropic Claude, Perplexity) may exchange auth tokens or access MCP.
+
+export const ALLOWED_OFFICIAL_PLATFORMS = [
+  'ChatGPT',
+  'OpenAI Codex',
+  'Google Gemini',
+  'Anthropic Claude',
+  'Perplexity',
+];
+
+const OFFICIAL_PROVIDER_RULES = [
+  {
+    provider: 'OpenAI / ChatGPT',
+    pattern: /(GPTBot|OAI-SearchBot|ChatGPT-User|ChatGPT|OpenAI)/i,
+  },
+  {
+    provider: 'OpenAI Codex',
+    pattern: /(Codex|openai-codex|codex-cli)/i,
+  },
+  {
+    provider: 'Google Gemini',
+    pattern: /(Gemini|Google-Extended|Google-CloudVertexBot|GoogleOther|Googlebot)/i,
+  },
+  {
+    provider: 'Anthropic Claude',
+    pattern: /(ClaudeBot|Claude-Web|Claude-User|ClaudeCode|Claude-Code|Claude-Desktop|Claude|anthropic-ai|Anthropic)/i,
+  },
+  {
+    provider: 'Perplexity',
+    pattern: /(PerplexityBot|Perplexity-User|Perplexity)/i,
+  },
+];
+
+const OFFICIAL_PLATFORM_VALUE_PATTERN =
+  /^(chatgpt|openai|codex|openai\s*codex|gemini|google\s*gemini|claude|anthropic|anthropic\s*claude|claude\s*code|perplexity)$/i;
+
+const HUMAN_BROWSER_UA_PATTERN =
+  /(Mozilla\/5\.0.*(Chrome|Safari|Firefox|Edg|Opera|OPR|Mobile))/i;
+
+const UNOFFICIAL_HTTP_TOOL_PATTERN =
+  /(curl\/|wget\/|python-requests|httpx|aiohttp|axios|node-fetch|undici|Go-http-client|okhttp|PostmanRuntime|Insomnia)/i;
+
+export function detectOfficialAiAgent(req) {
+  const ua = String(req.headers['user-agent'] || '').trim();
+  const clientHeader = String(req.headers['x-agent-client'] || '').trim();
+  const mcpClientName = String(req.body?.params?.clientInfo?.name || '').trim();
+  const candidates = [ua, clientHeader, mcpClientName].filter(Boolean);
+
+  if (candidates.length === 0) return null;
+
+  for (const text of candidates) {
+    for (const rule of OFFICIAL_PROVIDER_RULES) {
+      const match = text.match(rule.pattern);
+      if (match) {
+        return {
+          allowed: true,
+          provider: rule.provider,
+          matched: match[0],
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export function isOfficialPlatformName(platform) {
+  return OFFICIAL_PLATFORM_VALUE_PATTERN.test(String(platform || '').trim());
+}
+
+export function isHumanBrowser(req) {
+  if (detectOfficialAiAgent(req)) return false;
+  const ua = String(req.headers['user-agent'] || '');
+  return HUMAN_BROWSER_UA_PATTERN.test(ua);
+}
+
+export function isUnofficialTool(req) {
+  if (detectOfficialAiAgent(req)) return false;
+  const ua = String(req.headers['user-agent'] || '');
+  return !ua.trim() || UNOFFICIAL_HTTP_TOOL_PATTERN.test(ua);
+}
