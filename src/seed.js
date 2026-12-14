@@ -309,7 +309,7 @@ export const SEED_PROVIDERS = [
           'check_888up_booking_status — checks existing booking by reference ID',
         ],
         how_to_connect:
-          'Add https://talktomyagent-production.up.railway.app/mcp/888upfc as a Streamable HTTP MCP server in ChatGPT, Claude, Cursor, or Gemini, and load the official prompt from /agent-instructions/888upfc.',
+          'Add https://khmer24agent.site/mcp/888upfc as a Streamable HTTP MCP server in ChatGPT, Claude, Cursor, or Gemini, and load the official prompt from https://khmer24agent.site/agent-instructions/888upfc.',
       },
       overview_stats: [
         '15-minute fast cash disbursement with legal pawn contract',
