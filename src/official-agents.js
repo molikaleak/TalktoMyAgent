@@ -5,6 +5,7 @@ export const ALLOWED_OFFICIAL_PLATFORMS = [
   'ChatGPT',
   'OpenAI Codex',
   'Google Gemini',
+  'Google Antigravity',
   'Anthropic Claude',
   'Perplexity',
 ];
@@ -23,6 +24,10 @@ const OFFICIAL_PROVIDER_RULES = [
     pattern: /(Gemini|Google-Extended|Google-CloudVertexBot|GoogleOther|Googlebot)/i,
   },
   {
+    provider: 'Google Antigravity',
+    pattern: /(Antigravity|anti-gravity|antigravity-agent|agy-cli)/i,
+  },
+  {
     provider: 'Anthropic Claude',
     pattern: /(ClaudeBot|Claude-Web|Claude-User|ClaudeCode|Claude-Code|Claude-Desktop|Claude|anthropic-ai|Anthropic)/i,
   },
@@ -33,7 +38,7 @@ const OFFICIAL_PROVIDER_RULES = [
 ];
 
 const OFFICIAL_PLATFORM_VALUE_PATTERN =
-  /^(chatgpt|openai|codex|openai\s*codex|gemini|google\s*gemini|claude|anthropic|anthropic\s*claude|claude\s*code|perplexity)$/i;
+  /^(chatgpt|openai|codex|openai\s*codex|gemini|google\s*gemini|antigravity|anti-gravity|google\s*antigravity|claude|anthropic|anthropic\s*claude|claude\s*code|perplexity)$/i;
 
 const HUMAN_BROWSER_UA_PATTERN =
   /(Mozilla\/5\.0.*(Chrome|Safari|Firefox|Edg|Opera|OPR|Mobile))/i;

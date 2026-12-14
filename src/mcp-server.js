@@ -60,7 +60,7 @@ async function checkMcpAuth(req, res, next) {
   }
   return res.status(403).json({
     error:
-      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) or verified official agent tokens may connect.',
+      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Google Antigravity, Anthropic Claude, Perplexity) or verified official agent tokens may connect.',
     allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
   });
 }

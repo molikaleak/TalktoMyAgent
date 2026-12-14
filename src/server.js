@@ -416,7 +416,7 @@ async function checkMcpAuth(req, res, next) {
   }
   return res.status(403).json({
     error:
-      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) or verified official agent tokens may connect.',
+      'MCP access denied. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Google Antigravity, Anthropic Claude, Perplexity) or verified official agent tokens may connect.',
     allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
   });
 }
@@ -468,7 +468,7 @@ app.get('/api/v1/agent/challenge', (req, res) => {
     return res.status(403).json({
       verified: false,
       error:
-        'Auth challenge rejected. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) may initiate auth exchange.',
+        'Auth challenge rejected. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Google Antigravity, Anthropic Claude, Perplexity) may initiate auth exchange.',
       allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
     });
   }
@@ -481,7 +481,7 @@ app.post('/api/v1/agent/verify', async (req, res) => {
     return res.status(403).json({
       verified: false,
       error:
-        'Auth exchange rejected. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, Perplexity) are permitted to exchange authentication tokens.',
+        'Auth exchange rejected. Only official AI agents (ChatGPT, OpenAI Codex, Google Gemini, Google Antigravity, Anthropic Claude, Perplexity) are permitted to exchange authentication tokens.',
       allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
       human_service_url: `${getBaseUrl(req)}/about`,
     });
@@ -709,7 +709,7 @@ function renderAgentMcpHandoffPage(base) {
 
     <h1 style="margin:0 0 0.45rem;font-size:1.58rem;letter-spacing:-0.025em;">MCP Server Gateway</h1>
     <p style="margin:0;color:#475569;font-size:0.92rem;line-height:1.6;">
-      Auth exchange and MCP access are strictly restricted to official AI agents: <strong>ChatGPT, OpenAI Codex, Google Gemini, Anthropic Claude, and Perplexity</strong>. Human web browsers and unofficial scripts cannot access the Agent Portal.
+      Auth exchange and MCP access are strictly restricted to official AI agents: <strong>ChatGPT, OpenAI Codex, Google Gemini, Google Antigravity, Anthropic Claude, and Perplexity</strong>. Human web browsers and unofficial scripts cannot access the Agent Portal.
     </p>
     <p style="margin:0.75rem 0 0;color:#475569;font-size:0.86rem;">
       Paste one of these live endpoints into your official AI assistant’s MCP configuration:
