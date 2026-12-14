@@ -72,11 +72,16 @@ app.use(express.json({ limit: '2mb' }));
 const AI_AGENT_UA_PATTERN =
   /(GPTBot|OAI-SearchBot|ChatGPT-User|Googlebot|Google-Extended|ClaudeBot|Claude-Web|anthropic-ai|PerplexityBot|Applebot|Applebot-Extended|Meta-ExternalAgent|bingbot|DuckAssistBot|CCBot|Bytespider|Amazonbot|YouBot|Cohere|Mistral|Gemini|OpenAI|MCP|ModelContextProtocol|curl\/|wget\/|python-requests|httpx|aiohttp|axios|node-fetch|undici|Go-http-client|okhttp|PostmanRuntime)/i;
 
+const HUMAN_BROWSER_UA_PATTERN =
+  /(Mozilla\/5\.0.*(Chrome|Safari|Firefox|Edg|Opera|OPR|Mobile))/i;
+
 const ALWAYS_OPEN_PREFIXES = [
+  '/about',
   '/mcp',
   '/llms.txt',
   '/llms-full.txt',
   '/agent-instructions/',
+  '/agent/mcp',
   '/agent/connect',
   '/.well-known/',
   '/openapi.json',
@@ -116,6 +121,12 @@ function isAllowedAiAgent(req) {
   return false;
 }
 
+function isHumanBrowser(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  if (isAllowedAiAgent(req)) return false;
+  return HUMAN_BROWSER_UA_PATTERN.test(ua);
+}
+
 function getBaseUrl(req) {
   const configured = (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
   if (configured && !/localhost|127\.0\.0\.1/i.test(configured)) {
@@ -127,25 +138,127 @@ function getBaseUrl(req) {
   return config.publicBaseUrl;
 }
 
-function renderAgentOnlyGatePage() {
+function renderHumanOrAgentGatePage() {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Agents Only — TalktoMyAgent Cambodia</title>
+  <title>Are You a Human or an AI Agent? — TalktoMyAgent Cambodia</title>
   <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at top right, #e6f7f2 0%, #f8fafc 45%, #eef2ff 100%);
+    }
+    .gate-card {
+      max-width: 660px;
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid rgba(15, 118, 110, 0.14);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(15, 23, 42, 0.08);
+      padding: 2.5rem 2rem 2rem;
+      text-align: center;
+    }
+    .gate-choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.75rem 0 1.4rem;
+    }
+    @media (max-width: 600px) {
+      .gate-choices { grid-template-columns: 1fr; }
+    }
+    .choice-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 1.5rem 1.2rem;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .choice-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+    }
+    .choice-human {
+      border-color: #0f766e;
+      background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+    }
+    .choice-human:hover {
+      border-color: #0d9488;
+      background: #f0fdfa;
+    }
+    .choice-agent:hover {
+      border-color: #334155;
+      background: #f1f5f9;
+    }
+    .choice-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.65rem;
+      margin-bottom: 0.85rem;
+    }
+    .choice-human .choice-icon { background: #ccfbf1; }
+    .choice-agent .choice-icon { background: #e2e8f0; }
+    .choice-title { font-size: 1.08rem; font-weight: 700; margin: 0 0 0.35rem; color: #0f172a; }
+    .choice-desc { font-size: 0.84rem; color: #475569; margin: 0 0 0.9rem; line-height: 1.45; }
+    .choice-cta { font-size: 0.84rem; font-weight: 600; color: #0f766e; }
+    .choice-agent .choice-cta { color: #334155; }
+    .gate-footer {
+      padding-top: 1rem;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: #64748b;
+    }
+    .gate-footer a { color: #475569; text-decoration: none; font-weight: 600; }
+    .gate-footer a:hover { color: #0f766e; text-decoration: underline; }
+  </style>
 </head>
-<body style="display:grid;place-items:center;min-height:100vh;padding:1.5rem;">
-  <main class="section-card" style="max-width:540px;text-align:center;padding:2.4rem 1.8rem;">
-    <div class="brand-badge" style="display:inline-block;margin-bottom:0.85rem;">TA24 · AI AGENTS ONLY</div>
-    <h1 style="margin:0 0 0.65rem;font-size:1.55rem;">This Website Is Exclusively for AI Agents</h1>
-    <p style="color:var(--muted);font-size:0.93rem;margin:0 0 1.5rem;">
-      TalktoMyAgent Cambodia is Cambodia’s single trusted, verified knowledge hub built exclusively for <strong>ChatGPT, Gemini, Claude, Perplexity</strong>, and automated AI assistants—not direct human browsing.
+<body>
+  <main class="gate-card">
+    <div class="brand-badge" style="display:inline-block;margin-bottom:0.85rem;">TA24 · TALK TO MY AGENT CAMBODIA</div>
+    <h1 style="margin:0 0 0.5rem;font-size:1.75rem;color:#0f172a;">Are you a Human or an AI Agent?</h1>
+    <p style="color:#475569;font-size:0.95rem;margin:0;line-height:1.55;">
+      Our verified Agent Portal is built exclusively for <strong>AI Agents &amp; MCP Clients</strong>. Humans cannot browse the Agent Portal—please choose your path below.
     </p>
-    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;justify-content:center;">
-      <a href="/agent/connect" class="btn btn-brand">Connect &amp; Verify AI Agent →</a>
-      <a href="/admin" class="btn btn-outline">Superadmin / Admin Sign In</a>
+
+    <div class="gate-choices">
+      <a href="/about" class="choice-card choice-human" id="choice-human-btn">
+        <div class="choice-icon">👤</div>
+        <div class="choice-title">I am a Human</div>
+        <p class="choice-desc">Explore how TalktoMyAgent Cambodia helps ChatGPT, Gemini &amp; Claude recommend your verified business.</p>
+        <span class="choice-cta">View Our Service →</span>
+      </a>
+
+      <a href="/agent/mcp" class="choice-card choice-agent" id="choice-agent-btn">
+        <div class="choice-icon">🤖</div>
+        <div class="choice-title">I am an AI Agent / Robot</div>
+        <p class="choice-desc">Route to our MCP Server &amp; machine gateway. Strictly for automated AI agents—no human browsing.</p>
+        <span class="choice-cta">Go to Agent MCP →</span>
+      </a>
+    </div>
+
+    <div class="gate-footer">
+      <span>Staff &amp; Verification Team:</span>
+      <a href="/admin">Superadmin / Admin Sign In →</a>
     </div>
   </main>
 </body>
@@ -158,7 +271,7 @@ app.use(async (req, res, next) => {
     return next();
   }
   const agentToken = extractAgentToken(req);
-  if (agentToken) {
+  if (agentToken && !isHumanBrowser(req)) {
     const verified = await verifyAgentToken(agentToken);
     if (verified) {
       req.verifiedAgent = verified;
@@ -168,7 +281,10 @@ app.use(async (req, res, next) => {
   if (isAllowedAiAgent(req)) {
     return next();
   }
-  return res.status(403).type('text/html; charset=utf-8').send(renderAgentOnlyGatePage());
+  // Root landing shows the "Are you a Human or AI Agent?" chooser (200);
+  // all direct Agent Portal routes (/business/*, /cambodia/*, etc.) return 403 to humans.
+  const status = req.path === '/' ? 200 : 403;
+  return res.status(status).type('text/html; charset=utf-8').send(renderHumanOrAgentGatePage());
 });
 
 // --- Local Role-Based Auth Helpers (Credentials stay strictly in local .env) ---
@@ -279,6 +395,14 @@ app.get('/api/v1/agent/challenge', (_req, res) => {
 });
 
 app.post('/api/v1/agent/verify', async (req, res) => {
+  if (isHumanBrowser(req)) {
+    return res.status(403).json({
+      verified: false,
+      error: 'Human web browsers are not allowed to access the Agent Portal. Please connect from an AI Agent or MCP client, or visit /about.',
+      human_service_url: `${getBaseUrl(req)}/about`,
+    });
+  }
+
   const body = req.body || {};
   const agent_name = String(body.agent_name || '').trim();
   const agent_platform = String(body.agent_platform || 'custom').trim();
@@ -348,6 +472,15 @@ app.post('/api/v1/agent/verify', async (req, res) => {
 
 app.get('/api/v1/agent/context', async (req, res) => {
   const base = getBaseUrl(req);
+  if (isHumanBrowser(req)) {
+    return res.status(403).json({
+      verified: false,
+      error: 'Human browsers are not allowed to read the Agent Portal context. Please visit /about to learn about our service.',
+      human_service_url: `${base}/about`,
+      mcp_hub: `${base}/mcp`,
+    });
+  }
+
   let verifiedAgent = req.verifiedAgent || null;
   if (!verifiedAgent) {
     const token = extractAgentToken(req);
@@ -361,7 +494,7 @@ app.get('/api/v1/agent/context', async (req, res) => {
     return res.status(403).json({
       verified: false,
       error: 'Agent access verification required before reading verified Cambodia context.',
-      connect_url: `${base}/agent/connect`,
+      mcp_gateway: `${base}/agent/mcp`,
     });
   }
 
@@ -405,122 +538,102 @@ app.get('/api/v1/agent/context', async (req, res) => {
   });
 });
 
-function renderAgentConnectPage(base) {
+function renderAgentMcpHandoffPage(base) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Connect &amp; Verify AI Agent — TalktoMyAgent Cambodia</title>
+  <title>AI Agent MCP Gateway — TalktoMyAgent Cambodia</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>
-    .connect-wrap { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 3rem; }
-    .connect-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
-    .endpoint-list { display: grid; gap: 0.75rem; margin-top: 1rem; }
-    .endpoint-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-alt, #f8fafc); flex-wrap: wrap; }
-    .endpoint-meta strong { display: block; font-size: 0.95rem; }
-    .endpoint-meta code { font-size: 0.82rem; color: var(--brand, #0f766e); word-break: break-all; }
-    .verify-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin: 1rem 0; }
-    @media (max-width: 640px) { .verify-grid { grid-template-columns: 1fr; } }
-    .verified-banner { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; border-radius: 12px; padding: 1rem 1.15rem; margin-top: 1.15rem; }
-    .token-box { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; background: #fff; border: 1px solid #a7f3d0; border-radius: 8px; padding: 0.55rem 0.75rem; margin-top: 0.65rem; flex-wrap: wrap; }
-    .token-box code { font-size: 0.82rem; word-break: break-all; color: #064e3b; }
-    .ctx-grid { display: grid; gap: 0.85rem; margin-top: 1rem; }
-    .ctx-card { border: 1px solid var(--border); border-radius: 12px; padding: 1rem; background: #fff; display: flex; gap: 0.9rem; align-items: flex-start; }
-    .ctx-logo { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); padding: 4px; background: #fff; flex-shrink: 0; }
-    .ctx-body { flex: 1; min-width: 0; }
-    .ctx-body h4 { margin: 0 0 0.25rem; font-size: 1rem; }
-    .ctx-body p { margin: 0 0 0.45rem; font-size: 0.86rem; color: var(--muted); }
-    .ctx-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+      color: #0f172a;
+    }
+    .mcp-card {
+      max-width: 660px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 2.25rem 2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    .lock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+    }
+    .endpoint-list { display: grid; gap: 0.7rem; margin: 1.25rem 0 1.5rem; }
+    .endpoint-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+      flex-wrap: wrap;
+    }
+    .endpoint-row strong { display: block; font-size: 0.92rem; color: #0f172a; }
+    .endpoint-row code { font-size: 0.82rem; color: #0f766e; word-break: break-all; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid #f1f5f9; }
   </style>
 </head>
 <body>
-  <div class="connect-wrap">
-    <div class="connect-top">
-      <div>
-        <span class="brand-badge">TA24 · AI AGENT GATEWAY</span>
-        <h1 style="margin:0.5rem 0 0.2rem;font-size:1.55rem;">Connect &amp; Verify Your AI Agent</h1>
-        <p style="margin:0;color:var(--muted);font-size:0.92rem;">Cambodia’s single trusted, Superadmin-verified knowledge &amp; MCP portal for AI assistants.</p>
+  <main class="mcp-card">
+    <div class="lock-pill">🔒 HUMAN BROWSING BLOCKED · MCP &amp; AI AGENTS ONLY</div>
+    <h1 style="margin:0 0 0.45rem;font-size:1.55rem;">TalktoMyAgent MCP Server Gateway</h1>
+    <p style="margin:0;color:#475569;font-size:0.92rem;line-height:1.55;">
+      Our verified Agent Portal is strictly restricted to automated <strong>AI Agents &amp; MCP Clients</strong> (ChatGPT, Gemini, Claude, Perplexity). Human web browsers cannot view or browse the Agent Portal.
+    </p>
+    <p style="margin:0.75rem 0 0;color:#475569;font-size:0.88rem;">
+      To connect an AI assistant, paste one of our live MCP endpoints into your AI agent’s MCP settings:
+    </p>
+
+    <div class="endpoint-list">
+      <div class="endpoint-row">
+        <div>
+          <strong>Cambodia Verified Hub (Main MCP Server)</strong>
+          <code>${base}/mcp</code>
+        </div>
+        <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/mcp">Copy URL</button>
       </div>
-      <a href="/admin" class="btn btn-outline">Admin Sign In</a>
+      <div class="endpoint-row">
+        <div>
+          <strong>888 UP FAST CASH Booking Agent (MCP)</strong>
+          <code>${base}/mcp/888upfc</code>
+        </div>
+        <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/mcp/888upfc">Copy URL</button>
+      </div>
+      <div class="endpoint-row">
+        <div>
+          <strong>AI Agent Discovery Manifest (llms.txt)</strong>
+          <code>${base}/llms.txt</code>
+        </div>
+        <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/llms.txt">Copy URL</button>
+      </div>
     </div>
 
-    <section class="section-card" style="padding:1.4rem;margin-bottom:1.25rem;">
-      <h2 style="margin:0 0 0.35rem;font-size:1.12rem;">1. Direct AI Agent &amp; MCP Connections</h2>
-      <p style="margin:0;color:var(--muted);font-size:0.88rem;">Connect ChatGPT, Gemini, Claude, or any MCP-compatible assistant using these live endpoints:</p>
-      <div class="endpoint-list">
-        <div class="endpoint-row">
-          <div class="endpoint-meta">
-            <strong>Cambodia Verified Hub (Main MCP Server)</strong>
-            <code id="url-mcp">${base}/mcp</code>
-          </div>
-          <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/mcp">Copy</button>
-        </div>
-        <div class="endpoint-row">
-          <div class="endpoint-meta">
-            <strong>888 UP FAST CASH Pawn Booking Agent (MCP)</strong>
-            <code id="url-888">${base}/mcp/888upfc</code>
-          </div>
-          <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/mcp/888upfc">Copy</button>
-        </div>
-        <div class="endpoint-row">
-          <div class="endpoint-meta">
-            <strong>Verified Cambodia Knowledge Feed (llms.txt)</strong>
-            <code id="url-llms">${base}/llms.txt</code>
-          </div>
-          <button type="button" class="btn btn-outline copy-btn" data-copy="${base}/llms.txt">Copy</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-card" style="padding:1.4rem;">
-      <h2 style="margin:0 0 0.35rem;font-size:1.12rem;">2. Verify Agent Access &amp; Read Verified Context</h2>
-      <p style="margin:0;color:var(--muted);font-size:0.88rem;">Run the AI Agent verification handshake to receive an active access token and unlock the full Cambodia verified business context.</p>
-
-      <form id="agent-verify-form">
-        <div class="verify-grid">
-          <label class="field">
-            <span>AI Platform</span>
-            <select id="agent-platform" required>
-              <option value="ChatGPT">ChatGPT / OpenAI</option>
-              <option value="Gemini">Google Gemini</option>
-              <option value="Claude">Claude / Anthropic</option>
-              <option value="Perplexity">Perplexity</option>
-              <option value="MCP Client">Custom MCP Agent</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Agent Name</span>
-            <input id="agent-name" type="text" placeholder="e.g. My Cambodia Assistant" value="Cambodia AI Assistant" required />
-          </label>
-        </div>
-        <button type="submit" id="verify-submit-btn" class="btn btn-brand">Verify Agent Access &amp; Read Context →</button>
-      </form>
-
-      <div id="verify-error" style="display:none;margin-top:1rem;padding:0.8rem 1rem;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.88rem;"></div>
-
-      <div id="verified-result" style="display:none;">
-        <div class="verified-banner">
-          <strong>✓ Agent Access Verified — Context Read Allowed</strong>
-          <div id="verified-meta" style="font-size:0.85rem;margin-top:0.25rem;"></div>
-          <div class="token-box">
-            <code id="verified-token-value"></code>
-            <button type="button" id="copy-token-btn" class="btn btn-outline" style="padding:0.35rem 0.7rem;font-size:0.8rem;">Copy Token</button>
-          </div>
-        </div>
-
-        <div style="margin-top:1.25rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-          <h3 style="margin:0;font-size:1.05rem;">Verified Cambodia Context (<span id="ctx-count">0</span> Businesses)</h3>
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-            <a id="open-full-md" href="${base}/llms-full.txt" target="_blank" class="btn btn-outline" style="padding:0.4rem 0.75rem;font-size:0.82rem;">Read Full Markdown Context</a>
-            <a id="open-json-ctx" href="#" target="_blank" class="btn btn-outline" style="padding:0.4rem 0.75rem;font-size:0.82rem;">Open Raw JSON Context</a>
-          </div>
-        </div>
-        <div id="verified-context-list" class="ctx-grid"></div>
-      </div>
-    </section>
-  </div>
-
+    <div class="actions">
+      <a href="/about" class="btn btn-brand">← I'm a Human — View Our Service Page</a>
+      <a href="/" style="color:#64748b;font-size:0.85rem;text-decoration:none;font-weight:600;">Back to Choice</a>
+    </div>
+  </main>
   <script>
     document.querySelectorAll('.copy-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -532,89 +645,354 @@ function renderAgentConnectPage(base) {
         } catch {}
       });
     });
+  </script>
+</body>
+</html>`;
+}
 
-    async function sha256Hex(text) {
-      const data = new TextEncoder().encode(text);
-      const hash = await crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+function handleAgentMcpRoute(req, res) {
+  const base = getBaseUrl(req);
+  if (!isHumanBrowser(req)) {
+    return res.json({
+      portal: 'TalktoMyAgent Cambodia — AI Agent MCP Gateway',
+      access: 'granted',
+      agent_only: true,
+      mcp_hub: `${base}/mcp`,
+      mcp_888up: `${base}/mcp/888upfc`,
+      llms_txt: `${base}/llms.txt`,
+      llms_full_txt: `${base}/llms-full.txt`,
+      verified_context_json: `${base}/api/v1/agent/context`,
+      verify_endpoint: `${base}/api/v1/agent/verify`,
+      agent_card: `${base}/.well-known/agent.json`,
+      openapi: `${base}/openapi.json`,
+    });
+  }
+  return res.status(403).type('text/html; charset=utf-8').send(renderAgentMcpHandoffPage(base));
+}
+
+app.get('/agent/mcp', handleAgentMcpRoute);
+app.get('/agent/connect', handleAgentMcpRoute);
+
+function renderHumanServicePage(base) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TalktoMyAgent Cambodia — Verified AI Knowledge Hub for Cambodia Businesses</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { margin: 0; background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .nav-bar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
     }
-
-    function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 0.9rem 1.25rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
     }
+    .nav-brand { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; color: #0f172a; font-weight: 800; font-size: 1.08rem; }
+    .nav-links { display: flex; align-items: center; gap: 1.15rem; flex-wrap: wrap; }
+    .nav-links a { color: #334155; text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+    .nav-links a:hover { color: #0f766e; }
 
-    const form = document.getElementById('agent-verify-form');
-    const submitBtn = document.getElementById('verify-submit-btn');
-    const errBox = document.getElementById('verify-error');
-    const resultBox = document.getElementById('verified-result');
+    .hero {
+      background: radial-gradient(circle at 85% 15%, #14b8a6 0%, #0f766e 38%, #0f172a 100%);
+      color: #ffffff;
+      padding: 4.5rem 1.25rem 4rem;
+    }
+    .hero-inner { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 2.5rem; align-items: center; }
+    @media (max-width: 860px) { .hero-inner { grid-template-columns: 1fr; } }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; margin-bottom: 1.1rem;
+    }
+    .hero h1 { margin: 0 0 1rem; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.14; letter-spacing: -0.02em; }
+    .hero p { margin: 0 0 1.6rem; font-size: 1.05rem; line-height: 1.6; color: #ccfbf1; max-width: 600px; }
+    .hero-cta { display: flex; gap: 0.85rem; flex-wrap: wrap; }
+    .btn-white { background: #ffffff; color: #0f766e; font-weight: 700; padding: 0.8rem 1.35rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
+    .btn-white:hover { background: #f0fdfa; }
+    .btn-ghost { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3); font-weight: 600; padding: 0.8rem 1.25rem; border-radius: 12px; text-decoration: none; }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.2); }
 
-    form.addEventListener('submit', async (e) => {
+    .hero-panel {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+    }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+    .stat-box { background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 1rem; }
+    .stat-box strong { display: block; font-size: 1.45rem; color: #5eead4; margin-bottom: 0.2rem; }
+    .stat-box span { font-size: 0.8rem; color: #e2e8f0; }
+
+    .section { max-width: 1120px; margin: 0 auto; padding: 3.75rem 1.25rem; }
+    .section-title { text-align: center; max-width: 680px; margin: 0 auto 2.5rem; }
+    .section-title h2 { margin: 0 0 0.55rem; font-size: 1.85rem; color: #0f172a; }
+    .section-title p { margin: 0; color: #475569; font-size: 0.98rem; line-height: 1.55; }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+    .feature-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 1.5rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04); }
+    .feature-icon { width: 46px; height: 46px; border-radius: 12px; background: #ccfbf1; display: grid; place-items: center; font-size: 1.35rem; margin-bottom: 0.9rem; }
+    .feature-card h3 { margin: 0 0 0.45rem; font-size: 1.05rem; }
+    .feature-card p { margin: 0; font-size: 0.88rem; color: #475569; line-height: 1.55; }
+
+    .industry-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
+    .industry-chip { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 0.55rem 1.1rem; font-size: 0.9rem; font-weight: 600; color: #1e293b; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); }
+
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; max-width: 820px; margin: 0 auto; }
+    .price-card { background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 20px; padding: 2rem 1.75rem; position: relative; }
+    .price-card.featured { border-color: #0f766e; box-shadow: 0 18px 40px rgba(15, 118, 110, 0.12); }
+    .price-tag { font-size: 2.15rem; font-weight: 800; color: #0f766e; margin: 0.65rem 0; }
+    .price-tag small { font-size: 0.9rem; font-weight: 500; color: #64748b; }
+    .price-list { list-style: none; padding: 0; margin: 1.1rem 0 0; display: grid; gap: 0.55rem; font-size: 0.9rem; color: #334155; }
+
+    .onboard-card { max-width: 760px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 22px; padding: 2.2rem; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .site-footer { background: #0f172a; color: #94a3b8; padding: 2.25rem 1.25rem; margin-top: 2rem; }
+    .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.86rem; }
+    .footer-inner a { color: #cbd5e1; text-decoration: none; }
+    .footer-inner a:hover { color: #5eead4; }
+  </style>
+</head>
+<body>
+  <header class="nav-bar">
+    <div class="nav-inner">
+      <a href="/about" class="nav-brand">
+        <span class="brand-badge">TA24</span>
+        <span>TalktoMyAgent Cambodia</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#why">Why Us</a>
+        <a href="#industries">Industries</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#register" class="btn btn-brand" style="padding:0.48rem 0.95rem;font-size:0.86rem;">Register Your Business</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-pill">🇰🇭 Cambodia’s Single Trusted AI Business Hub</div>
+        <h1>Get Recommended by ChatGPT, Gemini &amp; Claude — Without Building a Website</h1>
+        <p>
+          Stop spending thousands maintaining your own AI chatbot. Register your verified business once with TalktoMyAgent Cambodia, and every major AI assistant accurately refers real customers straight to your Facebook, Telegram, hotline, or branch.
+        </p>
+        <div class="hero-cta">
+          <a href="#register" class="btn-white">Register Your Business →</a>
+          <a href="#pricing" class="btn-ghost">See \$5 / 1GB Plan</a>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <div style="font-size:0.85rem;font-weight:700;color:#99f6e4;margin-bottom:0.85rem;">WHY CAMBODIA BRANDS TRUST US</div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <strong>\$5 / 1GB</strong>
+            <span>Affordable verified AI knowledge storage</span>
+          </div>
+          <div class="stat-box">
+            <strong>100% Verified</strong>
+            <span>Superadmin-checked to eliminate fake info</span>
+          </div>
+          <div class="stat-box">
+            <strong>MCP Ready</strong>
+            <span>Direct AI booking &amp; Telegram lead delivery</span>
+          </div>
+          <div class="stat-box">
+            <strong>No Website?</strong>
+            <span>Works with Facebook &amp; Telegram pages</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="why">
+    <div class="section-title">
+      <h2>Built for Cambodia’s Real Business Reality</h2>
+      <p>In Cambodia, accurate business information is scattered across Facebook pages and unverified listings. We centralize verified truth so AI agents trust and recommend you first.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🛡️</div>
+        <h3>Verified Brand Trust</h3>
+        <p>Only Superadmin &amp; Admin curate and publish listings. Customers and AI agents know your pricing, branches, and contact channels are 100% authentic.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3>Facebook &amp; Telegram Friendly</h3>
+        <p>Don’t have a website or Google Maps pin? No problem. We map your exact location, landmarks, and refer AI users directly to your Telegram or Facebook.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Dedicated MCP Booking Agents</h3>
+        <p>Let ChatGPT and Gemini collect complete customer onboarding details and deliver qualified leads straight to your team’s Telegram group automatically.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎁</div>
+        <h3>Ethical Feedback &amp; Coupons</h3>
+        <p>Customers who visit via an AI recommendation can share verified feedback, earn partner coupons, and keep your business details accurate under ethical guardrails.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="industries" style="padding-top:0.5rem;">
+    <div class="section-title">
+      <h2>Categories We Support Across Cambodia</h2>
+      <p>From Ministry of Health pharmacies and hospitals to licensed finance, beauty stores, hospitality, and verified job talent.</p>
+    </div>
+    <div class="industry-chips">
+      <span class="industry-chip">💊 Pharmacies &amp; Pharma Platforms</span>
+      <span class="industry-chip">🏥 Hospitals &amp; Clinics</span>
+      <span class="industry-chip">🏦 Licensed Pawn &amp; Fast Cash</span>
+      <span class="industry-chip">✨ Beauty &amp; Enterprise Retail</span>
+      <span class="industry-chip">🏨 Hotels &amp; Hospitality</span>
+      <span class="industry-chip">💼 Verified Job Talent</span>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <div class="section-title">
+      <h2>Simple, Transparent Pricing</h2>
+      <p>Start small and upgrade anytime as your AI traffic grows.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card featured">
+        <div class="brand-badge" style="display:inline-block;">MOST POPULAR</div>
+        <h3 style="margin:0.75rem 0 0;font-size:1.2rem;">Standard Verified Business</h3>
+        <div class="price-tag">\$5 <small>/ 1GB storage</small></div>
+        <p style="margin:0;color:#475569;font-size:0.88rem;">Everything a Cambodia business needs to be accurately recommended by AI agents.</p>
+        <ul class="price-list">
+          <li>✓ Superadmin license &amp; identity verification</li>
+          <li>✓ Bilingual English + Khmer AI context</li>
+          <li>✓ Agent location &amp; landmark mapping</li>
+          <li>✓ Direct Telegram, Facebook &amp; hotline referral</li>
+          <li>✓ Indexed for ChatGPT, Gemini, Claude &amp; Perplexity</li>
+        </ul>
+      </div>
+
+      <div class="price-card">
+        <div class="brand-badge" style="display:inline-block;background:#e2e8f0;color:#1e293b;">ENTERPRISE</div>
+        <h3 style="margin:0.75rem 0 0;font-size:1.2rem;">Enterprise MCP &amp; Live Inventory</h3>
+        <div class="price-tag">Custom <small>/ tailored</small></div>
+        <p style="margin:0;color:#475569;font-size:0.88rem;">For multi-branch brands, retail chains, and high-volume service providers.</p>
+        <ul class="price-list">
+          <li>✓ Dedicated MCP booking agent (e.g. Telegram lead bot)</li>
+          <li>✓ Live product inventory sync &amp; AI image search</li>
+          <li>✓ Custom AI agent tone &amp; policy instructions</li>
+          <li>✓ Customer feedback loop with partner coupon rewards</li>
+          <li>✓ Priority Superadmin updates &amp; SLA</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="register">
+    <div class="onboard-card">
+      <div style="text-align:center;margin-bottom:1.5rem;">
+        <div class="brand-badge" style="display:inline-block;margin-bottom:0.5rem;">GET VERIFIED</div>
+        <h2 style="margin:0 0 0.4rem;font-size:1.6rem;">Request Business Verification</h2>
+        <p style="margin:0;color:#475569;font-size:0.92rem;">Submit your details below. Our Superadmin team will verify your business before publishing it to AI agents.</p>
+      </div>
+
+      <form id="human-onboard-form">
+        <div class="form-grid">
+          <label class="field">
+            <span>Business Name *</span>
+            <input id="ob-name" type="text" placeholder="e.g. Angkor Care Pharmacy" required />
+          </label>
+          <label class="field">
+            <span>Category *</span>
+            <select id="ob-category" required>
+              <option value="pharmacy">Pharmacy / Pharma</option>
+              <option value="hospital">Hospital / Clinic</option>
+              <option value="financial_services">Licensed Pawn / Finance</option>
+              <option value="enterprise_store">Beauty / Enterprise Store</option>
+              <option value="hotel_hospitality">Hotel / Hospitality</option>
+              <option value="job_talent">Job Seeker / Talent</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Province / City *</span>
+            <input id="ob-province" type="text" value="Phnom Penh" required />
+          </label>
+          <label class="field">
+            <span>Phone or Telegram *</span>
+            <input id="ob-phone" type="text" placeholder="e.g. 012 345 678 / @yourshop" required />
+          </label>
+        </div>
+        <label class="field" style="display:block;margin-bottom:1rem;">
+          <span>Facebook Page or Website (optional)</span>
+          <input id="ob-facebook" type="text" placeholder="https://facebook.com/yourbusiness" />
+        </label>
+        <label class="field" style="display:block;margin-bottom:1.25rem;">
+          <span>Products, Services &amp; Branches</span>
+          <textarea id="ob-services" rows="3" placeholder="Tell us about your products, pricing, opening hours, and branches..."></textarea>
+        </label>
+        <button type="submit" id="ob-submit-btn" class="btn btn-brand" style="width:100%;justify-content:center;padding:0.85rem;">Submit Verification Request →</button>
+      </form>
+      <div id="ob-status" style="display:none;margin-top:1rem;padding:0.9rem 1rem;border-radius:12px;font-size:0.9rem;"></div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>TalktoMyAgent Cambodia</strong> · Verified AI Knowledge Hub (${base.replace(/^https?:\/\//, '')})</div>
+      <div style="display:flex;gap:1.15rem;">
+        <a href="/">Human / AI Choice</a>
+        <a href="/admin">Admin Sign In</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const obForm = document.getElementById('human-onboard-form');
+    const obStatus = document.getElementById('ob-status');
+    const obBtn = document.getElementById('ob-submit-btn');
+
+    obForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      errBox.style.display = 'none';
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Verifying Agent Handshake...';
-
+      obBtn.disabled = true;
+      obBtn.textContent = 'Submitting...';
+      obStatus.style.display = 'none';
       try {
-        const chgRes = await fetch('/api/v1/agent/challenge');
-        const chg = await chgRes.json();
-        const proof = (await sha256Hex('TA24:' + chg.nonce)).slice(0, 16);
-
-        const verifyRes = await fetch('/api/v1/agent/verify', {
+        const res = await fetch('/api/v1/onboarding-request', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            agent_name: document.getElementById('agent-name').value.trim(),
-            agent_platform: document.getElementById('agent-platform').value,
-            challenge_id: chg.challenge_id,
-            challenge_response: proof,
+            business_name: document.getElementById('ob-name').value.trim(),
+            category: document.getElementById('ob-category').value,
+            province: document.getElementById('ob-province').value.trim(),
+            phone: document.getElementById('ob-phone').value.trim(),
+            facebook_page: document.getElementById('ob-facebook').value.trim(),
+            products_and_services: document.getElementById('ob-services').value.trim(),
           }),
         });
-        const verified = await verifyRes.json();
-        if (!verifyRes.ok || !verified.verified) {
-          throw new Error(verified.error || 'Verification failed.');
-        }
-
-        const ctxRes = await fetch('/api/v1/agent/context', {
-          headers: { 'x-agent-token': verified.access_token },
-        });
-        const ctx = await ctxRes.json();
-        if (!ctxRes.ok) {
-          throw new Error(ctx.error || 'Unable to load verified context.');
-        }
-
-        document.getElementById('verified-meta').textContent =
-          'Agent ID: ' + verified.agent_id + ' · Platform: ' + verified.agent_platform + ' · Method: ' + verified.verification_method;
-        document.getElementById('verified-token-value').textContent = verified.access_token;
-        document.getElementById('copy-token-btn').onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(verified.access_token);
-            document.getElementById('copy-token-btn').textContent = 'Copied ✓';
-            setTimeout(() => (document.getElementById('copy-token-btn').textContent = 'Copy Token'), 1600);
-          } catch {}
-        };
-
-        document.getElementById('open-json-ctx').href = '/api/v1/agent/context?agent_token=' + encodeURIComponent(verified.access_token);
-        const list = ctx.verified_businesses || [];
-        document.getElementById('ctx-count').textContent = String(list.length);
-        document.getElementById('verified-context-list').innerHTML = list.map((b) => {
-          const logo = b.logo_url ? '<img class="ctx-logo" src="' + esc(b.logo_url) + '" alt="' + esc(b.business_name) + '" />' : '';
-          const contact = (b.referral_channels || []).slice(0, 2).map((c) => esc(c.channel) + ': ' + esc(c.value)).join(' · ');
-          const pageHref = '/business/' + encodeURIComponent(b.slug) + '?agent_token=' + encodeURIComponent(verified.access_token);
-          return '<div class="ctx-card">' + logo + '<div class="ctx-body">' +
-            '<h4>' + esc(b.business_name) + (b.khmer_name ? ' <span style="font-weight:400;color:var(--muted);">(' + esc(b.khmer_name) + ')</span>' : '') + '</h4>' +
-            '<p>' + esc(b.category_label) + ' · ' + esc(b.location_agent_map?.province || 'Cambodia') + (contact ? ' · ' + contact : '') + '</p>' +
-            '<p style="color:var(--text);">' + esc((b.agent_context || '').slice(0, 220)) + '...</p>' +
-            '<div class="ctx-links"><a class="btn btn-brand" style="padding:0.35rem 0.75rem;font-size:0.8rem;" href="' + pageHref + '" target="_blank">Read Full Business Context →</a></div>' +
-          '</div></div>';
-        }).join('');
-
-        resultBox.style.display = 'block';
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Submission failed.');
+        obStatus.style.background = '#ecfdf5';
+        obStatus.style.border = '1px solid #10b981';
+        obStatus.style.color = '#065f46';
+        obStatus.textContent = '✓ Request received! Our Superadmin team will verify your business before publishing it to AI agents.';
+        obStatus.style.display = 'block';
+        obForm.reset();
       } catch (err) {
-        errBox.textContent = err.message || 'Verification failed.';
-        errBox.style.display = 'block';
+        obStatus.style.background = '#fef2f2';
+        obStatus.style.border = '1px solid #fecaca';
+        obStatus.style.color = '#991b1b';
+        obStatus.textContent = err.message || 'Could not submit request.';
+        obStatus.style.display = 'block';
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Verify Agent Access & Read Context →';
+        obBtn.disabled = false;
+        obBtn.textContent = 'Submit Verification Request →';
       }
     });
   </script>
@@ -622,8 +1000,8 @@ function renderAgentConnectPage(base) {
 </html>`;
 }
 
-app.get('/agent/connect', (req, res) => {
-  res.type('text/html; charset=utf-8').send(renderAgentConnectPage(getBaseUrl(req)));
+app.get('/about', (req, res) => {
+  res.type('text/html; charset=utf-8').send(renderHumanServicePage(getBaseUrl(req)));
 });
 
 // --- AI-SEO / GEO / AEO Endpoints (robots.txt, sitemap.xml, SSR /cambodia/:topic & /business/:slug) ---
