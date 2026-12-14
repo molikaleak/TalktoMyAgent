@@ -77,25 +77,13 @@ document.getElementById('copy-connect-btn').addEventListener('click', async () =
 });
 
 async function loadAgentInstructions() {
-  const box = document.getElementById('agent-instructions-box');
-  if (!box) return;
   try {
     const res = await fetch('/agent-instructions/888upfc');
-    box.textContent = await res.text();
+    state.agentInstructions888 = await res.text();
   } catch {
-    box.textContent = 'Connect to /mcp/888upfc for official 888 UP FAST CASH instructions.';
+    state.agentInstructions888 = '';
   }
 }
-
-document.getElementById('copy-agent-inst-btn')?.addEventListener('click', async () => {
-  const txt = document.getElementById('agent-instructions-box')?.textContent || '';
-  try {
-    await navigator.clipboard.writeText(txt);
-  } catch {
-    // fallback
-  }
-  showToast('Agent instructions copied for ChatGPT / Gemini / Claude!');
-});
 
 loadAgentInstructions();
 
@@ -219,11 +207,21 @@ window.openListingModal = async (slug) => {
             <option value="jewelry">Jewelry (គ្រឿងអលង្ការ)</option>
             <option value="electronics">Electronics (អេឡិចត្រូនិច)</option>
           </select>
-          <input id="b888-usd" type="number" class="input" placeholder="Requested Cash (USD)" />
+          <input id="b888-usd" type="number" class="input" placeholder="Requested Cash (USD) *" required />
           <input id="b888-item" class="input" style="grid-column:1/-1;" placeholder="Item details (e.g. 2023 Toyota Alphard) *" required />
-          <button type="submit" class="btn btn-brand btn-sm" style="grid-column:1/-1;">Book Pawn &amp; Send Lead to 888 Telegram</button>
+          <input id="b888-proof" class="input" placeholder="Ownership Proof (e.g. Original Reg Card) *" required />
+          <input id="b888-loc" class="input" placeholder="District / Province *" required />
+          <input id="b888-time" class="input" style="grid-column:1/-1;" placeholder="Preferred Visit / Call Time *" required />
+          <button type="submit" class="btn btn-brand btn-sm" style="grid-column:1/-1;">Book Pawn &amp; Send Lead to Leak Chanmolika (Telegram)</button>
         </form>
         <div id="b888-result" style="margin-top:0.5rem;"></div>
+      </div>
+      <div style="background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; padding:0.9rem; margin-top:0.55rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.45rem;">
+          <strong style="font-size:0.86rem;">Agent Instructions (ChatGPT / Gemini / Claude)</strong>
+          <button type="button" class="btn btn-brand btn-sm" id="modal-copy-888-inst">Copy Instructions</button>
+        </div>
+        <pre id="modal-888-inst-text" style="white-space:pre-wrap; margin:0; font-family:var(--font-sans); font-size:0.78rem; line-height:1.5; max-height:200px; overflow-y:auto;">${esc(state.agentInstructions888 || 'Connect to /mcp/888upfc')}</pre>
       </div>`
     : '';
 
@@ -240,6 +238,14 @@ window.openListingModal = async (slug) => {
   `;
 
   if (is888) {
+    document.getElementById('modal-copy-888-inst')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById('modal-888-inst-text')?.textContent || '');
+      } catch {
+        // fallback
+      }
+      showToast('888 UP FAST CASH Agent Instructions copied!');
+    });
     document.getElementById('book-888-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const bRes = await fetch('/api/v1/888up/book-pawn', {
@@ -249,8 +255,11 @@ window.openListingModal = async (slug) => {
           customer_name: document.getElementById('b888-name').value.trim(),
           customer_phone: document.getElementById('b888-phone').value.trim(),
           collateral_type: document.getElementById('b888-type').value,
-          estimated_loan_usd: document.getElementById('b888-usd').value ? Number(document.getElementById('b888-usd').value) : null,
+          estimated_loan_usd: Number(document.getElementById('b888-usd').value),
           item_description: document.getElementById('b888-item').value.trim(),
+          ownership_proof: document.getElementById('b888-proof').value.trim(),
+          location_district: document.getElementById('b888-loc').value.trim(),
+          preferred_visit_time: document.getElementById('b888-time').value.trim(),
           source_agent: 'TalktoMyAgent Portal',
         }),
       });
