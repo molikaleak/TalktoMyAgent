@@ -258,6 +258,21 @@ export function generateLlmsFullTxt() {
     sections.push(`- **Products & Services**: ${p.products_and_services}`);
     sections.push(`- **Agent Context**: ${p.agent_context}`);
     const kb = p.knowledge_base || {};
+    if (kb.mcp_agent_connection) {
+      const m = kb.mcp_agent_connection;
+      sections.push(`### Dedicated MCP Agent Contact & Connection`);
+      sections.push(`- **Agent Name**: ${m.agent_name}`);
+      sections.push(`- **MCP Endpoint**: ${m.mcp_endpoint_path}`);
+      sections.push(`- **Agent Instructions URL**: ${m.instructions_path}`);
+      sections.push(`- **REST Booking Endpoint**: POST ${m.rest_booking_path}`);
+      sections.push(`- **Telegram Lead Recipient**: ${m.telegram_lead_recipient}`);
+      sections.push(`- **Hotline**: ${m.hotline} | **Email**: ${m.email}`);
+      sections.push(`- **How to Connect**: ${m.how_to_connect}`);
+      if (Array.isArray(m.available_tools)) {
+        sections.push(`- **MCP Tools**:`);
+        m.available_tools.forEach((t) => sections.push(`  - ${t}`));
+      }
+    }
     if (Array.isArray(kb.overview_stats) && kb.overview_stats.length > 0) {
       sections.push(`### Key Facts`);
       kb.overview_stats.forEach((s) => sections.push(`- ${s}`));

@@ -547,8 +547,19 @@ app.get('/business/:slug', (req, res) => {
       ${faqsHtml}
       ${
         p.slug === '888-up-fast-cash-cambodia'
-          ? `<h2>Official AI Agent Instructions (For ChatGPT / Gemini / Claude)</h2>
-             <p>AI assistants connecting to 888 UP FAST CASH via <code>${base}/mcp/888upfc</code> should follow these exact instructions:</p>
+          ? `<h2>Dedicated MCP Agent Contact &amp; Connection (ChatGPT / Gemini / Claude)</h2>
+             <ul>
+               <li><strong>MCP Endpoint (Streamable HTTP):</strong> <code>${base}/mcp/888upfc</code></li>
+               <li><strong>Official Agent Instructions URL:</strong> <a href="${base}/agent-instructions/888upfc">${base}/agent-instructions/888upfc</a></li>
+               <li><strong>REST Booking API:</strong> <code>POST ${base}/api/v1/888up/book-pawn</code></li>
+               <li><strong>Telegram Lead Recipient:</strong> Leak Chanmolika (<code>@LEAKCHANMOLIKAA</code>) via <code>@vipmeet_bot</code></li>
+               <li><strong>Hotline &amp; Email:</strong> 017 897 988 / 069 897 988 · 888.upfastcash@gmail.com</li>
+               <li><strong>MCP Tools:</strong> <code>get_pawn_onboarding_checklist</code>, <code>get_888up_pawn_info</code>, <code>book_888up_pawn_appointment</code>, <code>check_888up_booking_status</code></li>
+             </ul>
+             <pre style="white-space:pre-wrap;background:#10201d;color:#e2f1ec;padding:0.9rem;border-radius:10px;font-size:0.82rem;">${escapeHtml(
+               JSON.stringify({ mcpServers: { '888-up-fast-cash': { url: `${base}/mcp/888upfc` } } }, null, 2)
+             )}</pre>
+             <h2>Official AI Agent Instructions (For ChatGPT / Gemini / Claude)</h2>
              <pre style="white-space:pre-wrap;background:var(--surface-soft);border:1px solid var(--border);padding:1rem;border-radius:10px;font-size:0.84rem;line-height:1.55;">${escapeHtml(AGENT_INSTRUCTIONS_888UP)}</pre>`
           : ''
       }

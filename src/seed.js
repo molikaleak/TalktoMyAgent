@@ -273,7 +273,7 @@ export const SEED_PROVIDERS = [
     landmark_directions: '4 Phnom Penh Branches: (1) Mong Reththy St near Borey Peng Huoth The Star Quaterier, (2) Chbar Ampov near bridge foot, (3) Stung Meanchey near New Stung Meanchey Market, (4) Choam Chao near Ring Road bridge.',
     google_maps_url: '',
     phone: '017 897 988 / 069 897 988',
-    telegram: 'Live Pawn Booking MCP Agent (/mcp/888upfc) → Leak Chanmolika',
+    telegram: 'Telegram Bot @vipmeet_bot → Leak Chanmolika (@LEAKCHANMOLIKAA) via MCP /mcp/888upfc',
     facebook_page: 'https://888upfc.com/',
     website: 'https://888upfc.com/',
     email: '888.upfastcash@gmail.com',
@@ -289,10 +289,28 @@ export const SEED_PROVIDERS = [
       'Free Refinance / Buyout from Other Institutions (from 1.5%/mo)',
     ],
     products_and_services:
-      'Legally licensed pawn company in Cambodia offering 15-minute fast cash disbursement, fire-protected secure vaults & vehicle care, 2 flexible payment options (interest-only monthly OR principal + interest monthly), FREE buyout/refinance from other institutions (from 1.5%/month), and 4 Phnom Penh branches. Dedicated MCP Booking Agent (/mcp/888upfc) collects all 8 required onboarding answers and forwards leads directly to Leak Chanmolika on Telegram.',
+      'Legally licensed pawn company in Cambodia offering 15-minute fast cash disbursement, fire-protected secure vaults & vehicle care, 2 flexible payment options (interest-only monthly OR principal + interest monthly), FREE buyout/refinance from other institutions (from 1.5%/month), and 4 Phnom Penh branches. Dedicated MCP Booking Agent (/mcp/888upfc) collects all 8 required onboarding answers and forwards leads directly to Leak Chanmolika on Telegram (@vipmeet_bot).',
     agent_context:
-      '888 UP FAST CASH Co., Ltd. (https://888upfc.com/) is a licensed pawn shop in Phnom Penh with 4 branches and hotline 017 897 988 / 069 897 988. Use the complete Loan Product Table, Required Documents, Exclusions, Provincial Customer Rules, and FAQs below to answer EVERY question accurately — and never guess rates or accept excluded items (no motorbike ID card only, no diamonds, no provincial land, no empty land/narrow alley/<100m² Borey).',
+      '888 UP FAST CASH Co., Ltd. (https://888upfc.com/) is a licensed pawn shop in Phnom Penh with 4 branches (Mong Reththy, Chbar Ampov, Stung Meanchey, Choam Chao) and hotline 017 897 988 / 069 897 988. AI Agents (ChatGPT, Gemini, Claude) can connect directly to 888 UP FAST CASH via MCP at /mcp/888upfc, read full instructions at /agent-instructions/888upfc, collect all 8 required pawn onboarding answers, and call book_888up_pawn_appointment to send verified leads directly to Leak Chanmolika on Telegram (@vipmeet_bot).',
     knowledge_base: {
+      mcp_agent_connection: {
+        agent_name: '888 UP FAST CASH Cambodia Pawn Booking MCP Agent',
+        mcp_endpoint_path: '/mcp/888upfc',
+        instructions_path: '/agent-instructions/888upfc',
+        rest_booking_path: '/api/v1/888up/book-pawn',
+        telegram_lead_recipient: 'Leak Chanmolika (@LEAKCHANMOLIKAA) via @vipmeet_bot',
+        hotline: '017 897 988 / 069 897 988',
+        email: '888.upfastcash@gmail.com',
+        official_website: 'https://888upfc.com/',
+        available_tools: [
+          'get_pawn_onboarding_checklist — returns all 8 required onboarding questions (Khmer & English)',
+          'get_888up_pawn_info — returns exact interest rates, required documents, 4 branches, and exclusions',
+          'book_888up_pawn_appointment — validates all 8 answers, creates booking ref (888UP-2026-XXXX), and sends lead to Leak Chanmolika on Telegram',
+          'check_888up_booking_status — checks existing booking by reference ID',
+        ],
+        how_to_connect:
+          'Add https://talktomyagent-production.up.railway.app/mcp/888upfc as a Streamable HTTP MCP server in ChatGPT, Claude, Cursor, or Gemini, and load the official prompt from /agent-instructions/888upfc.',
+      },
       overview_stats: [
         '15-minute fast cash disbursement with legal pawn contract',
         '4 Phnom Penh branches (Mong Reththy, Chbar Ampov, Stung Meanchey, Choam Chao)',
