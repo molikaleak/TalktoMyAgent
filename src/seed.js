@@ -7,6 +7,7 @@ export const CATEGORY_LABELS = {
   pharma_distributor: 'Pharma Platform & Supply',
   enterprise_store: 'Beauty & Retail Store',
   financial_services: 'Licensed Pawn & Finance',
+  installment_shop: 'Installment Shop (បង់រំលស់ / 分期付款)',
   hotel_hospitality: 'Hospitality & Hotel',
   salon_spa_service: 'Salon, Spa & Local Services',
   job_talent: 'Jobs & Talent',

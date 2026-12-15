@@ -53,6 +53,7 @@ export function createTalktoMyAgentMcpServer() {
           'pharma_distributor',
           'enterprise_store',
           'financial_services',
+          'installment_shop',
           'hotel_hospitality',
           'salon_spa_service',
           'job_talent',
