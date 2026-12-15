@@ -95,6 +95,7 @@ const ALWAYS_OPEN_PREFIXES = [
   '/product/',
   '/talktomyagent-indexnow.txt',
   '/googleae512e22e802e3c8.html',
+  '/BingSiteAuth.xml',
   '/mcp',
   '/llms.txt',
   '/llms-full.txt',
@@ -589,6 +590,12 @@ app.get('/talktomyagent-indexnow.txt', (_req, res) => {
 
 app.get('/googleae512e22e802e3c8.html', (_req, res) => {
   res.type('text/html; charset=utf-8').send('google-site-verification: googleae512e22e802e3c8.html');
+});
+
+app.get('/BingSiteAuth.xml', (_req, res) => {
+  res
+    .type('application/xml; charset=utf-8')
+    .send('<?xml version="1.0"?>\n<users>\n\t<user>DE1CBC5223B336C1F5264F7721770A9E</user>\n</users>');
 });
 
 async function pingIndexNow(base, paths = ['/']) {
