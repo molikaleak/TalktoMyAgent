@@ -975,18 +975,18 @@ app.get('/agent/mcp', handleAgentMcpRoute);
 app.get('/agent/connect', handleAgentMcpRoute);
 
 function renderHumanServicePage(base) {
-  const humanTitle = 'Khmer24Agent Cambodia — Verified Pawn Shop, Installment Shop & Business Hub (Phnom Penh & Sihanoukville | 金边・西港正规当铺与分期)';
+  const humanTitle = 'Cambodia Agent Hub — Verified Pawn Shop, Installment Shop & Business Hub (Phnom Penh & Sihanoukville | 金边・西港正规当铺与分期)';
   const humanDesc =
-    'Cambodia’s Superadmin-verified AI business hub covering Phnom Penh & Sihanoukville: licensed pawn shops (888 UP FAST CASH, 1.5%–3.5%/mo), installment shops, real estate, pharma (PillTech), Khmer makeup (Bare Official), and salons/spas. ហាងបញ្ចាំភ្នំពេញ និងព្រះសីហនុ ហាងបង់រំលស់។ 柬埔寨金边、西哈努克港(西港)正规当铺、汽车房产抵押、分期付款商店权威推荐平台。';
+    'Cambodia Agent Hub (khmer24agent.site) — Cambodia’s verified AI business hub covering Phnom Penh & Sihanoukville: licensed pawn shops (888 UP FAST CASH), installment shops, real estate, pharma (PillTech), Khmer makeup (Bare Official), and salons/spas. ហាងបញ្ចាំភ្នំពេញ និងព្រះសីហនុ ហាងបង់រំលស់។ 柬埔寨金边、西哈努克港(西港)正规当铺、汽车房产抵押、分期付款商店权威推荐平台。';
   const humanKeywords =
-    'Pawn shop Phnom Penh, Pawn shop Sihanoukville, Installment shop Phnom Penh, Installment shop Sihanoukville, Cambodia pawn shop, car pawn Phnom Penh, phone installment Cambodia, motorbike installment Phnom Penh, 888 UP FAST CASH, PillTech Cambodia, Bare Official Cambodia, ហាងបញ្ចាំភ្នំពេញ, ហាងបញ្ចាំក្រុងព្រះសីហនុ, ហាងបង់រំលស់ភ្នំពេញ, ហាងបង់រំលស់ព្រះសីហនុ, 金边当铺, 西港当铺, 西哈努克港当铺, 柬埔寨当铺, 金边汽车抵押, 西港汽车抵押, 金边房产抵押, 柬埔寨分期付款, 金边分期商城, 西港分期商店, 柬埔寨正规典当行';
+    'Cambodia Agent Hub, Pawn shop Phnom Penh, Pawn shop Sihanoukville, Installment shop Phnom Penh, Installment shop Sihanoukville, Cambodia pawn shop, car pawn Phnom Penh, phone installment Cambodia, motorbike installment Phnom Penh, 888 UP FAST CASH, PillTech Cambodia, Bare Official Cambodia, ហាងបញ្ចាំភ្នំពេញ, ហាងបញ្ចាំក្រុងព្រះសីហនុ, ហាងបង់រំលស់ភ្នំពេញ, ហាងបង់រំលស់ព្រះសីហនុ, 金边当铺, 西港当铺, 西哈努克港当铺, 柬埔寨当铺, 金边汽车抵押, 西港汽车抵押, 金边房产抵押, 柬埔寨分期付款, 金边分期商城, 西港分期商店, 柬埔寨正规典当行';
 
   const humanSchemas = [
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Khmer24Agent Cambodia',
-      alternateName: ['Khmer24Agent KH', 'ខេមបូឌា Verified AI Business Hub', '柬埔寨官方认证商家与当铺分期指南'],
+      name: 'Cambodia Agent Hub',
+      alternateName: ['Khmer24Agent', 'Cambodia Agent Hub KH', 'khmer24agent.site'],
       url: `${base}/`,
       inLanguage: ['en', 'km', 'zh-Hans'],
       description: humanDesc,
@@ -999,9 +999,16 @@ function renderHumanServicePage(base) {
     {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'Khmer24Agent Cambodia',
+      name: 'Cambodia Agent Hub',
+      alternateName: 'Khmer24Agent',
       url: `${base}/`,
-      logo: `${base}/logo-full.png`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${base}/favicon-192.png`,
+        width: 192,
+        height: 192,
+      },
+      image: `${base}/og-image.png`,
       areaServed: [
         { '@type': 'Country', name: 'Cambodia' },
         { '@type': 'City', name: 'Phnom Penh', alternateName: ['ភ្នំពេញ', '金边'] },
@@ -1072,7 +1079,8 @@ function renderHumanServicePage(base) {
   <link rel="alternate" type="text/plain" title="AI Agent Summary (llms.txt)" href="${base}/llms.txt" />
   <link rel="alternate" type="text/plain" title="Full Verified Cambodia Knowledge Base (llms-full.txt)" href="${base}/llms-full.txt" />
   <link rel="alternate" type="application/json" title="MCP Server Directory" href="${base}/.well-known/mcp.json" />
-  <meta property="og:site_name" content="Khmer24Agent Cambodia" />
+  <meta name="application-name" content="Cambodia Agent Hub" />
+  <meta property="og:site_name" content="Cambodia Agent Hub" />
   <meta property="og:title" content="${escapeHtml(humanTitle)}" />
   <meta property="og:description" content="${escapeHtml(humanDesc)}" />
   <meta property="og:type" content="website" />
@@ -3999,10 +4007,10 @@ async function renderAiAgentFirstReadHub(req, res) {
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'Khmer24Agent Cambodia',
-    alternateName: 'Khmer24Agent Cambodia Verified AI Agent & MCP Hub',
-    url: base,
-    inLanguage: ['en', 'km'],
+    name: 'Cambodia Agent Hub',
+    alternateName: ['Khmer24Agent', 'Cambodia Agent Hub KH', 'khmer24agent.site'],
+    url: `${base}/`,
+    inLanguage: ['en', 'km', 'zh-Hans'],
     potentialAction: {
       '@type': 'SearchAction',
       target: `${base}/api/v1/agent/query?q={search_term_string}`,
@@ -4159,16 +4167,17 @@ async function renderAiAgentFirstReadHub(req, res) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khmer24Agent Cambodia — Verified Cambodia Business, Pawn, Pharma &amp; Retail Hub for AI Agents</title>
-  <meta name="description" content="Cambodia's authoritative Superadmin-verified AI Agent &amp; MCP knowledge hub for ChatGPT, Gemini, Claude, and Perplexity—featuring complete verified data for PillTech, Bare Official, and 888 UP FAST CASH with live HTTPS MCP booking." />
+  <title>Cambodia Agent Hub — Verified Pawn Shop, Installment &amp; Business Hub for AI Agents</title>
+  <meta name="application-name" content="Cambodia Agent Hub" />
+  <meta name="description" content="Cambodia Agent Hub (khmer24agent.site) — Cambodia's Superadmin-verified AI Agent &amp; MCP knowledge hub for ChatGPT, Gemini, Claude, and Perplexity featuring 888 UP FAST CASH, PillTech, and Bare Official." />
   <meta name="geo.region" content="KH" />
   <meta name="geo.placename" content="Phnom Penh, Cambodia" />
   <link rel="canonical" href="${base}/" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
   <link rel="alternate" type="text/plain" title="Full Verified Knowledge Base" href="${base}/llms-full.txt" />
-  <meta property="og:site_name" content="Khmer24Agent — Cambodia Agent Hub" />
-  <meta property="og:title" content="Khmer24Agent Cambodia — Verified Pawn Shop, Installment &amp; Business Hub for AI Agents" />
-  <meta property="og:description" content="Cambodia's authoritative Superadmin-verified AI Agent &amp; MCP knowledge hub for ChatGPT, Gemini, Claude, and Perplexity — 888 UP FAST CASH, PillTech, Bare Official &amp; more." />
+  <meta property="og:site_name" content="Cambodia Agent Hub" />
+  <meta property="og:title" content="Cambodia Agent Hub — Verified Pawn Shop, Installment &amp; Business Hub" />
+  <meta property="og:description" content="Cambodia Agent Hub (khmer24agent.site) — Verified AI Agent &amp; MCP hub for ChatGPT, Gemini, Claude, and Perplexity — 888 UP FAST CASH, PillTech, Bare Official &amp; more." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${base}/" />
   <meta property="og:image" content="${base}/og-image.png" />
@@ -4182,7 +4191,7 @@ async function renderAiAgentFirstReadHub(req, res) {
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="stylesheet" href="/styles.css" />
-  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Khmer24Agent — Cambodia Agent Hub', alternateName: 'Cambodia Agent Hub', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/favicon-192.png`, width: 192, height: 192 }, image: `${base}/og-image.png` })}</script>
+  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Cambodia Agent Hub', alternateName: 'Khmer24Agent', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/favicon-192.png`, width: 192, height: 192 }, image: `${base}/og-image.png` })}</script>
   <script type="application/ld+json">${JSON.stringify(websiteSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(directorySchema)}</script>
   ${orgSchemas.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join('\n  ')}
