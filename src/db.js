@@ -615,7 +615,7 @@ export async function createProvider(payload, { initialStatus = 'pending', verif
       (payload.insurance_accepted || '').trim(),
       payload.plan_tier || 'standard_5usd_1gb',
       Number(payload.storage_used_mb || 15),
-      (payload.coupon_offer || '5% off next visit with verified TalktoMyAgent feedback code').trim(),
+      (payload.coupon_offer || '5% off next visit with verified Khmer24Agent feedback code').trim(),
       '',
       (payload.submitted_by_contact || '').trim(),
       initialStatus === 'verified' ? new Date().toISOString() : null,

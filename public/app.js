@@ -260,7 +260,7 @@ window.openListingModal = async (slug) => {
           ownership_proof: document.getElementById('b888-proof').value.trim(),
           location_district: document.getElementById('b888-loc').value.trim(),
           preferred_visit_time: document.getElementById('b888-time').value.trim(),
-          source_agent: 'TalktoMyAgent Portal',
+          source_agent: 'Khmer24Agent Portal',
         }),
       });
       const bData = await bRes.json();

@@ -25,7 +25,7 @@ export async function dispatchActionBooking({
   const text = [
     `🔔 ${title}`,
     `Ref: ${booking.booking_ref}`,
-    `Business: ${provider?.business_name || 'TalktoMyAgent Cambodia'}`,
+    `Business: ${provider?.business_name || 'Khmer24Agent Cambodia'}`,
     `Source AI Agent: ${booking.source_agent || 'MCP'}`,
     `Customer: ${booking.customer_name}`,
     `Contact: ${booking.customer_phone}`,

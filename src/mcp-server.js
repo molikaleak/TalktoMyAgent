@@ -93,7 +93,7 @@ app.get(['/health', '/api/v1/health'], (_req, res) => {
 app.get('/', (req, res) => {
   const base = getBaseUrl(req);
   res.json({
-    service: 'TalktoMyAgent Cambodia — Dedicated MCP API Service',
+    service: 'Khmer24Agent Cambodia — Dedicated MCP API Service',
     endpoints: {
       main_hub_mcp: `${base}/mcp`,
       pawn_888up_mcp: `${base}/mcp/888upfc`,

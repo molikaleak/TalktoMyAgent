@@ -140,7 +140,7 @@ export async function verifyTelegramBotConnection() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: `✅ TalktoMyAgent MCP Bot (@${meData.result.username}) is connected and ready to send verified pawn onboarding leads to ${config.telegramRecipientName}.`,
+        text: `✅ Khmer24Agent MCP Bot (@${meData.result.username}) is connected and ready to send verified pawn onboarding leads to ${config.telegramRecipientName}.`,
       }),
     });
     const sendData = await sendRes.json();
