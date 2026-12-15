@@ -89,6 +89,7 @@ app.use(express.json({ limit: '2mb' }));
 const ALWAYS_OPEN_PREFIXES = [
   '/about',
   '/book/',
+  '/deeplink/',
   '/cambodia/',
   '/business/',
   '/product/',
@@ -3328,6 +3329,198 @@ app.get('/book/:slug', async (req, res) => {
   </script>
 </body>
 </html>`);
+});
+
+// --- Agent-Only Partner Website Deep Links (/deeplink/:slug & /deeplink/:slug/mcp) ---
+// Partner websites embed a 1-line link to https://khmer24agent.site/deeplink/<slug>.
+// Strictly verified official AI agents receive the full business context + MCP lead endpoint;
+// regular human web browsers are blocked (403) from the agent layer and guided to the simple booking page.
+
+function resolvePartnerActionAndTool(provider) {
+  if (!provider) {
+    return { actionType: 'property_viewing', mcpTool: 'book_property_viewing_or_inquiry', bookPath: '/book/cambodia-real-estate?action=property_viewing' };
+  }
+  if (provider.slug === '888-up-fast-cash-cambodia' || provider.category === 'financial_services') {
+    return { actionType: 'pawn_application', mcpTool: 'book_888up_pawn_appointment', bookPath: '/book/888upfc' };
+  }
+  if (provider.category === 'salon_spa_service') {
+    return { actionType: 'service_appointment', mcpTool: 'book_salon_spa_or_service', bookPath: `/book/${encodeURIComponent(provider.slug)}?action=service_appointment` };
+  }
+  if (provider.category === 'hotel_hospitality') {
+    return { actionType: 'hotel_booking', mcpTool: 'book_hotel_stay', bookPath: `/book/${encodeURIComponent(provider.slug)}?action=hotel_booking` };
+  }
+  if (provider.category === 'enterprise_store') {
+    return { actionType: 'product_order', mcpTool: 'place_verified_order', bookPath: `/book/${encodeURIComponent(provider.slug)}?action=product_order` };
+  }
+  if (provider.category === 'pharma_distributor') {
+    return { actionType: 'demo_booking', mcpTool: 'book_business_demo', bookPath: `/book/${encodeURIComponent(provider.slug)}?action=demo_booking` };
+  }
+  return { actionType: 'property_viewing', mcpTool: 'book_property_viewing_or_inquiry', bookPath: `/book/${encodeURIComponent(provider.slug)}?action=property_viewing` };
+}
+
+function renderHumanDeepLinkShield(base, provider, bookPath) {
+  const bizName = provider?.business_name || 'Verified Cambodia Partner';
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verified AI Agent Deep Link — ${escapeHtml(bizName)} | TalktoMyAgent Cambodia</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body style="background:#f8fafc;margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
+  <main style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:22px;padding:2.2rem;box-shadow:0 18px 44px rgba(15,23,42,0.08);text-align:center;">
+    <img src="/logo.svg" alt="TalktoMyAgent" style="width:48px;height:48px;border-radius:12px;margin-bottom:0.85rem;" />
+    <div style="display:inline-block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:0.28rem 0.78rem;border-radius:999px;font-size:0.74rem;font-weight:700;margin-bottom:0.85rem;">OFFICIAL AI AGENTS ONLY · VERIFICATION REQUIRED</div>
+    <h1 style="margin:0 0 0.5rem;font-size:1.45rem;color:#0f172a;">Verified AI Deep Link for ${escapeHtml(bizName)}</h1>
+    <p style="margin:0 0 1.5rem;color:#475569;font-size:0.93rem;line-height:1.6;">
+      This partner deep link is reserved for verified official AI assistants (ChatGPT, Claude, Gemini, Perplexity, Codex &amp; Antigravity) to securely connect and send customer leads. Human web browsers cannot access the agent channel directly.
+    </p>
+    <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+      <a href="${base}${bookPath}" class="btn btn-brand" style="padding:0.8rem 1.35rem;border-radius:12px;text-decoration:none;">Book or Contact ${escapeHtml(bizName)} →</a>
+      <a href="${base}/" class="btn btn-sm" style="padding:0.8rem 1.15rem;border-radius:12px;text-decoration:none;">Visit TalktoMyAgent</a>
+    </div>
+  </main>
+</body>
+</html>`;
+}
+
+app.get('/deeplink/:slug', async (req, res) => {
+  const base = getBaseUrl(req);
+  const provider = await getProviderBySlug(req.params.slug);
+  if (!provider) {
+    return res.status(404).json({ error: `Verified partner "${req.params.slug}" not found.` });
+  }
+
+  const { actionType, mcpTool, bookPath } = resolvePartnerActionAndTool(provider);
+  const official = detectOfficialAiAgent(req);
+  const agentToken = extractAgentToken(req);
+  const verifiedToken = agentToken && !isHumanBrowser(req) ? await verifyAgentToken(agentToken) : null;
+  const isVerifiedCaller = Boolean(official || verifiedToken || resolveRole(req));
+
+  if (!isVerifiedCaller || isHumanBrowser(req)) {
+    const accept = String(req.headers.accept || '');
+    if (accept.includes('text/html')) {
+      return res.status(403).type('text/html; charset=utf-8').send(renderHumanDeepLinkShield(base, provider, bookPath));
+    }
+    return res.status(403).json({
+      error: 'Agent verification required. Only verified official AI agents (ChatGPT, Claude, Gemini, Perplexity, Codex, Antigravity) or verified agent tokens may communicate with this partner deep link.',
+      allowed_official_agents: ALLOWED_OFFICIAL_PLATFORMS,
+      verify_endpoint: `${base}/api/v1/agent/verify`,
+      human_booking_url: `${base}${bookPath}`,
+    });
+  }
+
+  const inventory = await listInventoryItems({ providerId: provider.id, inStockOnly: true });
+  const actionSchema = DEFAULT_ACTION_SCHEMAS[actionType] || null;
+
+  await logAgentQuery({
+    source: 'deeplink_agent',
+    toolOrEndpoint: `/deeplink/${provider.slug}`,
+    queryText: official ? `${official.provider} (${official.matched})` : verifiedToken?.agent_name || 'staff',
+    resultsCount: 1,
+  });
+
+  return res.json({
+    deeplink: 'TalktoMyAgent Cambodia — Verified Partner AI Deep Link',
+    access: 'verified_agent_granted',
+    verified_caller: official?.provider || verifiedToken?.agent_name || 'Staff',
+    agent_only: true,
+    partner: {
+      ...formatProviderForAgent(provider, { baseUrl: base }),
+      logo_url: provider.logo_url || '',
+      website: provider.website || '',
+    },
+    inventory_count: inventory.length,
+    inventory,
+    lead_capture: {
+      recommended_mcp_endpoint: `${base}/deeplink/${encodeURIComponent(provider.slug)}/mcp`,
+      hub_mcp_endpoint: `${base}/mcp`,
+      recommended_mcp_tool: mcpTool,
+      action_type: actionType,
+      required_fields: actionSchema?.fields || [],
+      rest_booking_endpoint:
+        provider.slug === '888-up-fast-cash-cambodia'
+          ? `${base}/api/v1/888up/book-pawn`
+          : `${base}/api/v1/actions/${encodeURIComponent(provider.slug)}/book`,
+      zero_setup_customer_booking_url: `${base}${bookPath}`,
+    },
+  });
+});
+
+app.post('/deeplink/:slug/mcp', checkMcpAuth, async (req, res) => {
+  const provider = await getProviderBySlug(req.params.slug);
+  if (!provider) {
+    return res.status(404).json({
+      jsonrpc: '2.0',
+      error: { code: -32004, message: `Verified partner "${req.params.slug}" not found.` },
+      id: null,
+    });
+  }
+  await logAgentQuery({
+    source: 'deeplink_mcp',
+    toolOrEndpoint: `/deeplink/${provider.slug}/mcp`,
+    queryText: String(req.body?.method || 'mcp_rpc'),
+    resultsCount: 1,
+  });
+  try {
+    const server =
+      provider.slug === '888-up-fast-cash-cambodia'
+        ? create888UpFastCashMcpServer()
+        : createTalktoMyAgentMcpServer();
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    res.on('close', () => {
+      transport.close().catch(() => {});
+      server.close().catch(() => {});
+    });
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  } catch (err) {
+    console.error('Partner Deep Link MCP error:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal MCP server error' }, id: null });
+    }
+  }
+});
+
+app.get('/deeplink/:slug/mcp', checkMcpAuth, async (req, res) => {
+  const base = getBaseUrl(req);
+  const provider = await getProviderBySlug(req.params.slug);
+  if (!provider) return res.status(404).json({ error: `Verified partner "${req.params.slug}" not found.` });
+  const { actionType, mcpTool, bookPath } = resolvePartnerActionAndTool(provider);
+  return res.json({
+    status: 'operational',
+    partner: provider.business_name,
+    slug: provider.slug,
+    protocol: 'Model Context Protocol (Streamable HTTP)',
+    endpoint: `${base}/deeplink/${encodeURIComponent(provider.slug)}/mcp`,
+    method: 'POST',
+    recommended_tool: mcpTool,
+    action_type: actionType,
+    zero_setup_customer_booking_url: `${base}${bookPath}`,
+  });
+});
+
+app.get('/api/admin/deeplink/:slug', requireStaff, async (req, res) => {
+  const base = getBaseUrl(req);
+  const provider = await getProviderBySlug(req.params.slug, { includeUnverified: true });
+  if (!provider) return res.status(404).json({ error: 'Business not found.' });
+  const { actionType, mcpTool, bookPath } = resolvePartnerActionAndTool(provider);
+  const deepLinkUrl = `${base}/deeplink/${encodeURIComponent(provider.slug)}`;
+  const mcpDeepLinkUrl = `${base}/deeplink/${encodeURIComponent(provider.slug)}/mcp`;
+  res.json({
+    business_name: provider.business_name,
+    slug: provider.slug,
+    action_type: actionType,
+    recommended_mcp_tool: mcpTool,
+    agent_deeplink_url: deepLinkUrl,
+    agent_mcp_endpoint: mcpDeepLinkUrl,
+    human_booking_url: `${base}${bookPath}`,
+    html_head_tag: `<link rel="alternate" type="application/json" title="Verified AI MCP Deep Link — ${provider.business_name}" href="${deepLinkUrl}" />`,
+    html_badge_snippet: `<a href="${deepLinkUrl}" rel="noopener" title="Verified on TalktoMyAgent Cambodia for ChatGPT, Claude & Gemini">Verified by TalktoMyAgent AI</a>`,
+  });
 });
 
 app.get('/api/admin/action-configs', requireStaff, async (req, res) => {
