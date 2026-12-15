@@ -112,6 +112,12 @@ const ALWAYS_OPEN_PREFIXES = [
   '/logo.svg',
   '/logo-icon.png',
   '/logo-full.png',
+  '/logo-horizontal.png',
+  '/logo-horizontal-reversed.png',
+  '/mark.png',
+  '/mark-reversed.png',
+  '/favicon-64.png',
+  '/favicon-180.png',
   '/favicon.ico',
   '/styles.css',
   '/app.js',
@@ -154,7 +160,8 @@ function renderHumanOrAgentGatePage() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Are You a Human or an AI Agent? — Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -810,7 +817,8 @@ function renderAgentMcpHandoffPage(base) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Agent MCP Gateway — Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1073,7 +1081,8 @@ function renderHumanServicePage(base) {
   <meta name="twitter:title" content="${escapeHtml(humanTitle)}" />
   <meta name="twitter:description" content="${escapeHtml(humanDesc)}" />
   ${humanSchemas.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join('\n  ')}
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1219,8 +1228,7 @@ function renderHumanServicePage(base) {
   <header class="nav-bar">
     <div class="nav-inner">
       <a href="/about" class="nav-brand">
-        <img src="/logo-icon.png" alt="Khmer24Agent" style="width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px rgba(6,78,59,0.18);" />
-        <span>TalktoMy<span style="color:#059669;">Agent</span></span>
+        <img src="/logo-horizontal.png" alt="Cambodia Agent Hub — Khmer24Agent" style="height:40px;width:auto;display:block;" />
       </a>
       <nav class="nav-links">
         <a href="#why">How It Works</a>
@@ -2650,7 +2658,8 @@ function renderMcpInspectionHtml(base, mode = 'hub') {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)} | Live MCP Specification</title>
   <meta name="description" content="Public HTTPS Streamable HTTP MCP Server for ${escapeHtml(title)} — JSON-RPC 2.0 operational at ${escapeHtml(endpoint)}." />
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -2802,7 +2811,8 @@ function render888BookPage(base, query = {}) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Confirm Pawn Application — 888 UP FAST CASH Cambodia</title>
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -3507,7 +3517,8 @@ app.get('/book/:slug', async (req, res) => {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(schema.label)} — ${escapeHtml(bizTitle)} | Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="background:#f8fafc;margin:0;padding:2rem 1rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
@@ -3604,7 +3615,8 @@ function renderHumanDeepLinkShield(base, provider, bookPath) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verified AI Agent Deep Link — ${escapeHtml(bizName)} | Khmer24Agent Cambodia</title>
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="background:#f8fafc;margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
@@ -4047,7 +4059,8 @@ async function renderAiAgentFirstReadHub(req, res) {
   <link rel="canonical" href="${base}/" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
   <link rel="alternate" type="text/plain" title="Full Verified Knowledge Base" href="${base}/llms-full.txt" />
-  <link rel="icon" type="image/png" href="/logo-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">${JSON.stringify(websiteSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(directorySchema)}</script>
