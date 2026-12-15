@@ -2105,8 +2105,13 @@ app.get('/robots.txt', (req, res) => {
   );
 });
 
-app.get('/agent-instructions/888upfc', (_req, res) => {
-  res.type('text/plain; charset=utf-8').send(AGENT_INSTRUCTIONS_888UP);
+app.get('/agent-instructions/888upfc', (req, res) => {
+  if (isHumanBrowser(req) || !(detectOfficialAiAgent(req) || req.verifiedAgent || resolveRole(req))) {
+    return res.status(403).json({
+      error: 'Sensitive AI onboarding instructions are restricted to verified AI agents and MCP servers (/mcp or /mcp/888upfc).',
+    });
+  }
+  return res.type('text/plain; charset=utf-8').send(AGENT_INSTRUCTIONS_888UP);
 });
 
 app.get('/sitemap.xml', async (req, res) => {
@@ -2497,31 +2502,23 @@ app.get('/business/:slug', async (req, res) => {
     resultsCount: 1,
   });
 
-  const tableHtml =
-    Array.isArray(kb.table_headers) && Array.isArray(kb.table_rows) && kb.table_rows.length > 0
-      ? `<h2>${escapeHtml(kb.table_title || 'Products, Rates & Details')}</h2>
-         <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.86rem;margin-bottom:1.25rem;">
-           <thead><tr>${kb.table_headers.map((h) => `<th style="text-align:left;padding:0.6rem;border-bottom:2px solid var(--border);background:var(--surface-soft);">${escapeHtml(h)}</th>`).join('')}</tr></thead>
-           <tbody>${kb.table_rows.map((r) => `<tr>${r.map((c) => `<td style="padding:0.6rem;border-bottom:1px solid var(--border);vertical-align:top;">${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-         </table></div>`
-      : '';
-
   const branchesHtml =
     Array.isArray(kb.branches) && kb.branches.length > 0
       ? `<h2>Official Branch Locations</h2><ul>${kb.branches.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
       : '';
 
-  const policiesHtml =
-    Array.isArray(kb.policies_and_exclusions) && kb.policies_and_exclusions.length > 0
-      ? `<h2>Important Policies, Rules &amp; Exclusions</h2><ul>${kb.policies_and_exclusions.map((pol) => `<li>${escapeHtml(pol)}</li>`).join('')}</ul>`
-      : '';
-
   const faqsHtml =
     kbFaqs.length > 0
-      ? `<h2>Frequently Asked Questions (Verified Q&amp;A for AI Agents)</h2>${kbFaqs
+      ? `<h2>Frequently Asked Questions</h2>${kbFaqs
           .map((f) => `<div style="border-top:1px solid var(--border);padding:0.75rem 0;"><strong>Q: ${escapeHtml(f.q)}</strong><p style="margin:0.25rem 0 0;">${escapeHtml(f.a)}</p></div>`)
           .join('')}`
       : '';
+
+  const { bookPath } = resolvePartnerActionAndTool(p);
+  const publicSummary =
+    p.slug === '888-up-fast-cash-cambodia'
+      ? "888 UP FAST CASH Co., Ltd. is a legally licensed pawn service in Phnom Penh with 4 official branches (ស្ទឹងមានជ័យ Stung Meanchey, ច្បារអំពៅ Chbar Ampov, អូដឹម O'Dim, and សែនសុខ Sen Sok), fast 15-minute service, and verified customer support."
+      : p.products_and_services;
 
   res.type('text/html; charset=utf-8').send(`<!DOCTYPE html>
 <html lang="en">
@@ -2529,13 +2526,13 @@ app.get('/business/:slug', async (req, res) => {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(p.business_name)} — Verified Cambodia Profile | TalktoMyAgent</title>
-  <meta name="description" content="${escapeHtml((p.agent_context || p.products_and_services).slice(0, 160))}" />
+  <meta name="description" content="${escapeHtml(publicSummary.slice(0, 160))}" />
   <meta name="geo.region" content="KH" />
   <meta name="geo.placename" content="${escapeHtml(p.province)}, Cambodia" />
   <link rel="canonical" href="${base}/business/${encodeURIComponent(p.slug)}" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
   <meta property="og:title" content="${escapeHtml(p.business_name)} — Verified Cambodia Profile" />
-  <meta property="og:description" content="${escapeHtml((p.agent_context || p.products_and_services).slice(0, 200))}" />
+  <meta property="og:description" content="${escapeHtml(publicSummary.slice(0, 200))}" />
   ${p.logo_url ? `<meta property="og:image" content="${escapeHtml(p.logo_url)}" />` : ''}
   <meta property="og:type" content="website" />
   <link rel="stylesheet" href="/styles.css" />
@@ -2544,7 +2541,7 @@ app.get('/business/:slug', async (req, res) => {
 </head>
 <body>
   <main class="container" style="max-width:960px;">
-    <p><a href="/" class="btn btn-sm">← Back to TalktoMyAgent Directory</a></p>
+    <p><a href="/" class="btn btn-sm">← Back to TalktoMyAgent Cambodia</a></p>
     <article class="section-card">
       ${p.logo_url ? `<div class="biz-logo-box" style="margin-bottom:0.75rem;"><img src="${escapeHtml(p.logo_url)}" alt="${escapeHtml(p.business_name)} logo" /></div>` : ''}
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;">
@@ -2553,47 +2550,22 @@ app.get('/business/:slug', async (req, res) => {
       </div>
       <h1 style="margin:0 0 0.25rem;">${escapeHtml(p.business_name)}</h1>
       ${p.khmer_name ? `<p style="margin:0 0 1rem;color:var(--muted);">${escapeHtml(p.khmer_name)}</p>` : ''}
-      <p>${escapeHtml(p.agent_context || p.products_and_services)}</p>
+      <p>${escapeHtml(publicSummary)}</p>
+      <p style="margin:1rem 0 1.25rem;">
+        <a href="${base}${bookPath}" class="btn btn-brand">Book or Contact ${escapeHtml(p.business_name)} Directly →</a>
+      </p>
       <h2>Verified Business Details</h2>
       <ul>
         <li><strong>Location:</strong> ${escapeHtml(p.address || `${p.district}, ${p.province}`)}</li>
         ${p.landmark_directions ? `<li><strong>Directions:</strong> ${escapeHtml(p.landmark_directions)}</li>` : ''}
         <li><strong>Hours:</strong> ${escapeHtml(p.hours)}</li>
         ${p.phone ? `<li><strong>Phone:</strong> ${escapeHtml(p.phone)}</li>` : ''}
-        ${p.telegram ? `<li><strong>Telegram:</strong> ${escapeHtml(p.telegram)}</li>` : ''}
         ${p.email ? `<li><strong>Email:</strong> ${escapeHtml(p.email)}</li>` : ''}
         ${p.website ? `<li><strong>Official Website:</strong> <a href="${escapeHtml(p.website)}" target="_blank" rel="noopener">${escapeHtml(p.website)}</a></li>` : ''}
         <li><strong>Languages:</strong> ${escapeHtml(p.languages.join(', '))}</li>
       </ul>
-      ${tableHtml}
       ${branchesHtml}
-      ${policiesHtml}
       ${faqsHtml}
-      ${
-        p.slug === '888-up-fast-cash-cambodia'
-          ? `<h2>Dedicated MCP Agent Contact &amp; Connection (ChatGPT / Gemini / Claude)</h2>
-             <ul>
-               <li><strong>MCP Endpoint (Streamable HTTP):</strong> <code>${base}/mcp/888upfc</code></li>
-               <li><strong>Official Agent Instructions URL:</strong> <a href="${base}/agent-instructions/888upfc">${base}/agent-instructions/888upfc</a></li>
-               <li><strong>REST Booking API:</strong> <code>POST ${base}/api/v1/888up/book-pawn</code></li>
-               <li><strong>Telegram Lead Recipient:</strong> Leak Chanmolika (<code>@LEAKCHANMOLIKAA</code>) via <code>@vipmeet_bot</code></li>
-               <li><strong>Hotline &amp; Email:</strong> 017 897 988 / 069 897 988 · 888.upfastcash@gmail.com</li>
-               <li><strong>MCP Tools:</strong> <code>get_pawn_onboarding_checklist</code>, <code>get_888up_pawn_info</code>, <code>book_888up_pawn_appointment</code>, <code>check_888up_booking_status</code></li>
-             </ul>
-             <pre style="white-space:pre-wrap;background:#10201d;color:#e2f1ec;padding:0.9rem;border-radius:10px;font-size:0.82rem;">${escapeHtml(
-               JSON.stringify({ mcpServers: { '888-up-fast-cash': { url: `${base}/mcp/888upfc` } } }, null, 2)
-             )}</pre>
-             <h2>Official AI Agent Instructions (For ChatGPT / Gemini / Claude)</h2>
-             <pre style="white-space:pre-wrap;background:var(--surface-soft);border:1px solid var(--border);padding:1rem;border-radius:10px;font-size:0.84rem;line-height:1.55;">${escapeHtml(AGENT_INSTRUCTIONS_888UP)}</pre>`
-          : ''
-      }
-      ${
-        inv.length > 0
-          ? `<h2>Featured Catalog &amp; Pricing</h2><ul>${inv
-              .map((i) => `<li><strong>${escapeHtml(i.product_name)}</strong> — $${Number(i.price_usd).toFixed(2)} (${escapeHtml(i.notes)})</li>`)
-              .join('')}</ul>`
-          : ''
-      }
     </article>
   </main>
 </body>

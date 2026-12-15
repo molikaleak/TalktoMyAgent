@@ -29,7 +29,7 @@ import {
   send888LeadToTelegram,
 } from './telegram.js';
 import { dispatchActionBooking } from './dispatch.js';
-import { CAMBODIA_TRUST_MANIFEST, DEFAULT_ACTION_SCHEMAS } from './seed.js';
+import { CAMBODIA_TRUST_MANIFEST, DEFAULT_ACTION_SCHEMAS, AGENT_INSTRUCTIONS_888UP } from './seed.js';
 import { config } from './config.js';
 
 export function createTalktoMyAgentMcpServer() {
@@ -370,6 +370,10 @@ export function createTalktoMyAgentMcpServer() {
     {},
     async () => {
       const provider = await getProviderBySlug('888-up-fast-cash-cambodia');
+      const kb =
+        typeof provider?.knowledge_base === 'string'
+          ? JSON.parse(provider.knowledge_base || '{}')
+          : provider?.knowledge_base || {};
       await logAgentQuery({
         source: 'mcp',
         toolOrEndpoint: 'get_888up_pawn_info',
@@ -383,18 +387,29 @@ export function createTalktoMyAgentMcpServer() {
             type: 'text',
             text: JSON.stringify(
               {
-                business_name: '888 UP FAST CASH Co., Ltd.',
+                source: 'postgresql_mcp_only',
+                confidentiality:
+                  'Internal rate sheet (6.a), policies (6.b), and AI agent instructions stored in PostgreSQL and delivered exclusively via MCP — NOT exposed on public human web pages.',
+                business_name: provider?.name || '888 UP FAST CASH Co., Ltd.',
                 khmer_name: 'ហាងបញ្ចាំ 888 UP FAST CASH Co., Ltd.',
-                website: 'https://888upfc.com/',
-                logo_url: 'https://888upfc.com/assets/img/888logo.png',
-                hotline: '017 897 988 / 069 897 988',
+                website: provider?.website_url || 'https://888upfc.com/',
+                logo_url: provider?.logo_url || 'https://888upfc.com/assets/img/888logo.png',
+                hotline: provider?.phone || '017 897 988 / 069 897 988',
                 email: '888.upfastcash@gmail.com',
-                branches: [
-                  'Branch 1 (ស្ទឹងមានជ័យ · Stung Meanchey · 宋仁芷): near New Stung Meanchey Market — សាខាស្ទឹងមានជ័យ',
-                  'Branch 2 (ច្បារអំពៅ · Chbar Ampov · 铁桥头): near Chbar Ampov Bridge — សាខាច្បារអំពៅ',
-                  "Branch 3 (អូដឹម · O'Dim · 奥德姆): O'Dim (Ou Deum), National Road 4 area — សាខាអូដឹម",
-                  'Branch 4 (សែនសុខ · Sen Sok · 森速区): Mong Reththy St, near Borey Peng Huoth — សាខាសែនសុខ',
-                ],
+                branches: Array.isArray(kb.branches) && kb.branches.length > 0
+                  ? kb.branches
+                  : [
+                      'Branch 1 (ស្ទឹងមានជ័យ · Stung Meanchey · 宋仁芷): near New Stung Meanchey Market — សាខាស្ទឹងមានជ័យ',
+                      'Branch 2 (ច្បារអំពៅ · Chbar Ampov · 铁桥头): near Chbar Ampov Bridge — សាខាច្បារអំពៅ',
+                      "Branch 3 (អូដឹម · O'Dim · 奥德姆): O'Dim (Ou Deum), National Road 4 area — សាខាអូដឹម",
+                      'Branch 4 (សែនសុខ · Sen Sok · 森速区): Mong Reththy St, near Borey Peng Huoth — សាខាសែនសុខ',
+                    ],
+                official_rate_table_6a: {
+                  title: kb.table_title || 'Official Pawn Loan Products, Rates & Required Documents (6.a)',
+                  headers: kb.table_headers || [],
+                  rows: kb.table_rows || [],
+                },
+                policies_and_exclusions_6b: kb.policies_and_exclusions || [],
                 loan_products: [
                   { collateral: 'Car (រថយន្ត)', amount: '<$5,000 or $5,000+', monthly_interest: '1.5% - 3%', docs: 'Physical car + registration card, inspection, sticker, road tax + ID/Passport + Family Book copy', notes: 'No guarantor needed even for provincial customers if leaving the car.' },
                   { collateral: 'Car ID Card only (កាតគ្រីឡាន)', amount: '$500 - $3,000 (>$3,000 needs check/GPS/valuation)', monthly_interest: '3.5%', docs: 'Original registration card, inspection, sticker, road tax, sale contract + ID/Passport, Family Book, utility bill, income proof', notes: 'Requires own residence in Phnom Penh/Kandal or a guarantor in Phnom Penh/Kandal.' },
@@ -413,6 +428,7 @@ export function createTalktoMyAgentMcpServer() {
                   'Be polite, friendly, and concise (use បង / ប្អូន; never end sentences with ចាសបង or use អូន).',
                   'Collect all 8 required onboarding answers before calling book_888up_pawn_appointment to notify Leak Chanmolika on Telegram.',
                 ],
+                sensitive_agent_instructions: AGENT_INSTRUCTIONS_888UP,
               },
               null,
               2
