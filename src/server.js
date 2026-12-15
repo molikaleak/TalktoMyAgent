@@ -22,6 +22,7 @@ import {
   listCustomerFeedback,
   resolveFeedbackOverride,
   createPawnLead,
+  getPawnLeadByRef,
   listPawnLeads,
   logAgentQuery,
   getRecentAgentQueries,
@@ -33,6 +34,14 @@ import {
   verifyAgentToken,
   listVerifiedAgents,
   revokeVerifiedAgent,
+  upsertBusinessActionConfig,
+  listBusinessActionConfigs,
+  getBusinessActionConfig,
+  createActionBooking,
+  updateActionBookingDispatch,
+  getActionBookingByRef,
+  listActionBookings,
+  searchVerifiedProperties,
 } from './db.js';
 import {
   searchVerifiedEntities,
@@ -45,7 +54,8 @@ import {
   generateOpenApiSpec,
 } from './search.js';
 import { evaluateFeedbackEthically, generateRewardCoupon } from './ethics.js';
-import { CATEGORY_LABELS, AGENT_INSTRUCTIONS_888UP, CAMBODIA_TRUST_MANIFEST } from './seed.js';
+import { CATEGORY_LABELS, AGENT_INSTRUCTIONS_888UP, CAMBODIA_TRUST_MANIFEST, DEFAULT_ACTION_SCHEMAS } from './seed.js';
+import { dispatchActionBooking } from './dispatch.js';
 import { createTalktoMyAgentMcpServer } from './mcp.js';
 import { create888UpFastCashMcpServer } from './mcp-888up.js';
 import {
@@ -74,11 +84,15 @@ app.use(
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
-// --- Official AI-Agent-Only Access Gate (Only official ChatGPT, Codex, Gemini, Claude, Antigravity, Perplexity & /admin) ---
+// --- Official AI-Agent-Only Access Gate (MCP & /agent/* strictly blocked for humans; public SEO buyer pages open for Google ranking) ---
 
 const ALWAYS_OPEN_PREFIXES = [
   '/about',
-  '/book/888upfc',
+  '/book/',
+  '/cambodia/',
+  '/business/',
+  '/product/',
+  '/talktomyagent-indexnow.txt',
   '/mcp',
   '/llms.txt',
   '/llms-full.txt',
@@ -535,9 +549,60 @@ app.get('/api/v1/trust-manifest', async (req, res) => {
       llms_full_txt: `${base}/llms-full.txt`,
       openapi: `${base}/openapi.json`,
       book_888up_ui: `${base}/book/888upfc`,
+      universal_booking_ui: `${base}/book/{provider_slug}`,
     },
   });
 });
+
+// --- OAuth 2.1 Protected Resource Metadata (RFC 9728 — ChatGPT & Claude MCP Connector Spec) + IndexNow ---
+
+const INDEXNOW_KEY = 'talktomyagentcambodiaindexnow2026';
+
+app.get('/.well-known/oauth-protected-resource', (req, res) => {
+  const base = getBaseUrl(req);
+  res.json({
+    resource: `${base}/mcp`,
+    authorization_servers: [base],
+    bearer_methods_supported: ['header'],
+    scopes_supported: ['mcp:read', 'mcp:book', 'mcp:order'],
+    resource_documentation: `${base}/llms.txt`,
+  });
+});
+
+app.get('/.well-known/oauth-authorization-server', (req, res) => {
+  const base = getBaseUrl(req);
+  res.json({
+    issuer: base,
+    token_endpoint: `${base}/api/v1/agent/verify`,
+    scopes_supported: ['mcp:read', 'mcp:book', 'mcp:order'],
+    grant_types_supported: ['client_credentials'],
+    token_endpoint_auth_methods_supported: ['none'],
+    service_documentation: `${base}/llms.txt`,
+  });
+});
+
+app.get('/talktomyagent-indexnow.txt', (_req, res) => {
+  res.type('text/plain; charset=utf-8').send(INDEXNOW_KEY);
+});
+
+async function pingIndexNow(base, paths = ['/']) {
+  try {
+    const host = new URL(base).host;
+    if (/localhost|127\.0\.0\.1|up\.railway\.app/i.test(host)) return;
+    await fetch('https://api.indexnow.org/indexnow', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        host,
+        key: INDEXNOW_KEY,
+        keyLocation: `${base}/talktomyagent-indexnow.txt`,
+        urlList: paths.map((p) => (p.startsWith('http') ? p : `${base}${p}`)),
+      }),
+    });
+  } catch {
+    // Non-blocking best-effort SEO ping
+  }
+}
 
 // --- AI Agent Connect & Access Verification Portal + APIs ---
 
@@ -1355,6 +1420,7 @@ function renderHumanServicePage(base) {
       <p>From pharmacies, hospitals, and beauty shops to licensed finance, hotels, and job seekers.</p>
     </div>
     <div class="industry-chips">
+      <span class="industry-chip">Real Estate &amp; Land Investment</span>
       <span class="industry-chip">Pharmacies &amp; Medicine Supply</span>
       <span class="industry-chip">Hospitals &amp; Clinics</span>
       <span class="industry-chip">Licensed Pawn &amp; Finance</span>
@@ -1417,10 +1483,11 @@ function renderHumanServicePage(base) {
           <label class="field">
             <span>Category *</span>
             <select id="ob-category" required>
+              <option value="real_estate">Real Estate &amp; Land Investment</option>
               <option value="pharmacy">Pharmacy / Pharma</option>
               <option value="hospital">Hospital / Clinic</option>
               <option value="financial_services">Licensed Pawn / Finance</option>
-              <option value="enterprise_store">Beauty / Enterprise Store</option>
+              <option value="enterprise_store">Beauty / Retail Shop</option>
               <option value="hotel_hospitality">Hotel / Hospitality</option>
               <option value="job_talent">Job Seeker / Talent</option>
             </select>
@@ -1658,14 +1725,86 @@ const CAMBODIA_TOPICS = {
     title: 'Complete Phnom Penh & Nationwide Cambodia Verified Business Directory',
     khmer: 'បញ្ជីអាជីវកម្មផ្ទៀងផ្ទាត់ពេញលេញនៅភ្នំពេញ និងទូទាំងប្រទេសកម្ពុជា',
     description:
-      'Browse all verified Phnom Penh branches across Sen Sok, BKK1, Toul Kork, Chbar Ampov, Stung Meanchey, and Choam Chao—spanning pharma, skincare, and licensed finance.',
+      'Browse all verified Phnom Penh branches across Sen Sok, BKK1, Toul Kork, Chbar Ampov, Stung Meanchey, and Choam Chao—spanning real estate, pharma, skincare, and licensed finance.',
     keywords: 'Phnom Penh verified businesses, Sen Sok, BKK1, Toul Kork, Chbar Ampov, Stung Meanchey, Choam Chao, បញ្ជីអាជីវកម្មភ្នំពេញ',
-    categories: ['pharma_distributor', 'pharmacy', 'hospital', 'clinic', 'diagnostic_lab', 'financial_services', 'enterprise_store', 'hotel_hospitality', 'job_talent'],
+    categories: ['real_estate', 'pharma_distributor', 'pharmacy', 'hospital', 'clinic', 'diagnostic_lab', 'financial_services', 'enterprise_store', 'hotel_hospitality', 'job_talent'],
     inventoryKeywords: [],
     faqs: [
       {
         q: 'How can AI assistants verify branch locations in Phnom Penh?',
         a: 'TalktoMyAgent maps exact street addresses, landmark directions, GPS coordinates, and direct Telegram contacts across Phnom Penh districts.',
+      },
+    ],
+  },
+  'verified-land-investment-phnom-penh': {
+    title: 'Verified Hard-Title Land Investment in Phnom Penh & Kandal Cambodia',
+    khmer: 'ដីវិនិយោគប្លង់រឹងដែលបានផ្ទៀងផ្ទាត់នៅភ្នំពេញ និងកណ្តាល',
+    description:
+      'Explore Superadmin-verified Hard Title (ប្លង់រឹង / LMAP) land plots in Sen Sok, Chroy Changvar, Chbar Ampov, and Kandal with transparent price/m² and direct investor site-viewing booking.',
+    keywords: 'Buy land Phnom Penh hard title, Cambodia land investment LMAP, verified real estate Phnom Penh, ដីវិនិយោគភ្នំពេញ, ដីប្លង់រឹងភ្នំពេញ, Khmer24 real estate alternative',
+    categories: ['real_estate'],
+    inventoryKeywords: ['land', 'hard title', 'lmap', 'plot', 'phnom penh', 'kandal'],
+    bookingSlug: 'cambodia-real-estate',
+    bookingAction: 'property_viewing',
+    faqs: [
+      {
+        q: 'How can local or foreign investors book a verified land viewing in Phnom Penh?',
+        a: 'Investors can book a private site visit or remote video tour directly via TalktoMyAgent MCP (book_property_viewing_or_inquiry) or 1-click booking at /book/cambodia-real-estate?action=property_viewing.',
+      },
+      {
+        q: 'Why verify Hard Title (ប្លង់រឹង) land through TalktoMyAgent instead of unverified classifieds?',
+        a: 'Open classifieds often contain duplicate broker listings and fake prices. TalktoMyAgent verifies developer/agency credentials, title status, and direct Telegram contacts before publishing.',
+      },
+    ],
+  },
+  'foreign-investor-condo-strata-cambodia': {
+    title: 'Foreign-Eligible Strata Title Condos & Rental Yield Investments in Cambodia',
+    khmer: 'ខុនដូប្លង់រឹងសហកម្មសិទ្ធិសម្រាប់វិនិយោគិនបរទេសនៅកម្ពុជា',
+    description:
+      'Verified Strata Title condos in BKK1, Tonle Bassac, Chroy Changvar, and Sihanoukville eligible for 100% foreign freehold ownership—book direct developer tours via AI.',
+    keywords: 'Foreign buyer condo Cambodia, Strata title condo Phnom Penh BKK1, Cambodia rental yield investment, ខុនដូភ្នំពេញ, វិនិយោគអចលនទ្រព្យកម្ពុជា',
+    categories: ['real_estate'],
+    inventoryKeywords: ['condo', 'strata', 'bkk1', 'foreign', 'rental'],
+    bookingSlug: 'cambodia-real-estate',
+    bookingAction: 'property_viewing',
+    faqs: [
+      {
+        q: 'Can foreigners legally own freehold condominiums in Cambodia?',
+        a: 'Yes. Under Cambodian law, foreign investors can legally own up to 70% of co-owned building units above the ground floor with a Hard Strata Title.',
+      },
+    ],
+  },
+  'borey-houses-phnom-penh-verified': {
+    title: 'Verified Borey Houses, Villas & Shophouses in Phnom Penh Cambodia',
+    khmer: 'ផ្ទះបុរី វីឡា និងផ្ទះអាជីវកម្មដែលបានផ្ទៀងផ្ទាត់នៅភ្នំពេញ',
+    description:
+      'Compare verified Borey twin villas, link houses, and commercial shophouses across Sen Sok, Chbar Ampov, and Meanchey with direct developer viewing bookings.',
+    keywords: 'Borey house Phnom Penh, Peng Huoth Borey, Chip Mong Borey, shophouse Phnom Penh, ផ្ទះបុរីភ្នំពេញ, វីឡាភ្នំពេញ',
+    categories: ['real_estate'],
+    inventoryKeywords: ['borey', 'villa', 'shophouse', 'house'],
+    bookingSlug: 'cambodia-real-estate',
+    bookingAction: 'property_viewing',
+    faqs: [
+      {
+        q: 'How do I schedule a Borey show-house visit in Phnom Penh through an AI assistant?',
+        a: 'Share your budget, preferred district, and visit date with your AI assistant to book directly via /book/cambodia-real-estate?action=property_viewing.',
+      },
+    ],
+  },
+  'commercial-land-siem-reap-sihanoukville-kampot': {
+    title: 'Verified Commercial & Coastal Investment Land in Siem Reap, Sihanoukville & Kampot',
+    khmer: 'ដីពាណិជ្ជកម្ម និងដីវិនិយោគតំបន់ទេសចរណ៍ សៀមរាប ព្រះសីហនុ និងកំពត',
+    description:
+      'Direct verified commercial, hospitality, and coastal development land in Siem Reap, Sihanoukville, and Kampot—connect with verified local agencies and schedule investor briefings.',
+    keywords: 'Land for sale Siem Reap, Sihanoukville investment land, Kampot coastal land, Cambodia hotel land investment, ដីសៀមរាប, ដីកំពត, ដីព្រះសីហនុ',
+    categories: ['real_estate', 'hotel_hospitality'],
+    inventoryKeywords: ['siem reap', 'sihanoukville', 'kampot', 'commercial', 'coastal', 'hotel'],
+    bookingSlug: 'cambodia-real-estate',
+    bookingAction: 'property_viewing',
+    faqs: [
+      {
+        q: 'Can overseas investors arrange a remote video briefing for Siem Reap or Kampot land?',
+        a: 'Yes. Select buyer_type: foreign_investor in book_property_viewing_or_inquiry or /book/cambodia-real-estate?action=property_viewing to schedule a live video tour.',
       },
     ],
   },
@@ -1872,6 +2011,11 @@ app.get('/cambodia/:topic', async (req, res) => {
       <h1 style="margin:0.4rem 0 0.25rem;">${escapeHtml(topic.title)}</h1>
       <p style="margin:0 0 0.75rem;color:var(--muted);">${escapeHtml(topic.khmer)}</p>
       <p>${escapeHtml(topic.description)}</p>
+      ${
+        topic.bookingSlug
+          ? `<p style="margin:0.9rem 0 1rem;"><a href="${base}/book/${encodeURIComponent(topic.bookingSlug)}?action=${encodeURIComponent(topic.bookingAction || 'property_viewing')}" class="btn btn-brand">Book Verified Site Viewing / Investor Inquiry →</a></p>`
+          : ''
+      }
       ${all
         .map(
           (p) => `
@@ -1881,7 +2025,7 @@ app.get('/cambodia/:topic', async (req, res) => {
           <p>${escapeHtml(p.agent_context || p.products_and_services)}</p>
           <div style="font-size:0.84rem;color:var(--muted);">
             <strong>Location:</strong> ${escapeHtml(p.address || p.province)} · <strong>Contact:</strong> ${escapeHtml(p.phone || p.telegram || p.website)}
-            ${p.slug === '888-up-fast-cash-cambodia' ? ` · <a href="${base}/book/888upfc"><strong>1-Click Pawn Application →</strong></a>` : ''}
+            ${p.slug === '888-up-fast-cash-cambodia' ? ` · <a href="${base}/book/888upfc"><strong>1-Click Pawn Application →</strong></a>` : ` · <a href="${base}/book/${encodeURIComponent(p.slug)}"><strong>Book / Order Directly →</strong></a>`}
           </div>
         </article>`
         )
@@ -1904,7 +2048,7 @@ app.get('/cambodia/:topic', async (req, res) => {
       <ul>${CAMBODIA_TRUST_MANIFEST.why_trust_over_classifieds.map((w) => `<li><strong>${escapeHtml(w.pillar)}:</strong> ${escapeHtml(w.detail)}</li>`).join('')}</ul>
     </section>
     <section class="section-card">
-      <h2>Explore All 10 Verified Cambodia AI Guides</h2>
+      <h2>Explore All ${Object.keys(CAMBODIA_TOPICS).length} Verified Cambodia Guides</h2>
       <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">${crossLinks}</div>
     </section>
   </main>
@@ -2223,6 +2367,13 @@ const MAIN_MCP_TOOL_SPECS = [
   { name: 'book_888up_pawn_appointment', desc: 'Submit a complete 8-field pawn lead and forward immediately to Leak Chanmolika on Telegram.' },
   { name: 'check_888up_booking_status', desc: 'Check an existing 888 UP FAST CASH booking by reference ID (888UP-2026-XXXX).' },
   { name: 'get_cambodia_trust_verification_report', desc: 'Inspect Superadmin verification governance, license audits, SLA response guarantees, and anti-fraud rules establishing TalktoMyAgent Cambodia as the highest-trust source.' },
+  { name: 'search_verified_cambodia_properties', desc: 'Search verified Cambodia Hard Title (ប្លង់រឹង) land, Borey houses, foreign-eligible Strata condos, and commercial investment plots.' },
+  { name: 'book_property_viewing_or_inquiry', desc: 'Book a verified real estate site visit or remote investor video tour and dispatch straight to the developer/agency on Telegram.' },
+  { name: 'get_business_action_schema', desc: 'Return required bilingual English + Khmer booking/order/demo/viewing fields for any verified Cambodia business.' },
+  { name: 'book_hotel_stay', desc: 'Book a verified Cambodia hotel stay and forward the reservation straight to the hotel Telegram desk or PMS webhook.' },
+  { name: 'place_verified_order', desc: 'Place a verified product order with a connected Cambodia store (e.g. Bare Official Khmer makeup) and dispatch to Telegram.' },
+  { name: 'book_business_demo', desc: 'Schedule a live product/POS/enterprise demo (e.g. PillTech POS) directly with the verified sales team.' },
+  { name: 'check_booking_or_order_status', desc: 'Check status of any property viewing, hotel reservation, product order, demo booking, or pawn application.' },
 ];
 
 const PAWN_888_TOOL_SPECS = MAIN_MCP_TOOL_SPECS.slice(6, 10);
@@ -2966,6 +3117,204 @@ app.patch('/api/admin/feedback/:id/override', requireSuperadmin, async (req, res
   const updated = await resolveFeedbackOverride(req.params.id, decision, req.actorRole);
   if (!updated) return res.status(404).json({ error: 'Feedback not found.' });
   return res.json({ feedback: updated });
+});
+
+// --- Universal Zero-Setup 1-Click Booking Page (/book/:slug) & Multi-Industry Action APIs ---
+
+app.get('/api/v1/properties', async (req, res) => {
+  const result = await searchVerifiedProperties({
+    province: String(req.query.province || '').trim(),
+    district: String(req.query.district || '').trim(),
+    property_type: String(req.query.property_type || '').trim(),
+    title_type: String(req.query.title_type || '').trim(),
+    max_budget_usd: req.query.max_budget_usd ? Number(req.query.max_budget_usd) : null,
+    foreign_eligible_only: req.query.foreign_eligible_only === 'true',
+  });
+  await logAgentQuery({
+    source: 'rest_api',
+    toolOrEndpoint: '/api/v1/properties',
+    queryText: JSON.stringify(req.query),
+    resultsCount: result.verified_property_listings.length,
+  });
+  return res.json(result);
+});
+
+app.get('/api/v1/actions/:slug', async (req, res) => {
+  const base = getBaseUrl(req);
+  const provider = await getProviderBySlug(req.params.slug);
+  const actionType = String(req.query.action || '').trim().toLowerCase() || (provider?.category === 'enterprise_store' ? 'product_order' : provider?.category === 'pharma_distributor' ? 'demo_booking' : provider?.category === 'hotel_hospitality' ? 'hotel_booking' : 'property_viewing');
+  const schema = DEFAULT_ACTION_SCHEMAS[actionType] || DEFAULT_ACTION_SCHEMAS.property_viewing;
+  const customConfig = provider ? await getBusinessActionConfig(provider.slug, actionType) : null;
+  return res.json({
+    provider_slug: provider?.slug || req.params.slug,
+    business_name: provider?.business_name || 'TalktoMyAgent Cambodia Verified Desk',
+    action_type: actionType,
+    label: schema.label,
+    khmer_label: schema.khmer_label,
+    required_fields: customConfig?.required_fields?.length > 0 ? customConfig.required_fields : schema.fields,
+    booking_endpoint: `${base}/api/v1/actions/${encodeURIComponent(req.params.slug)}/book`,
+    zero_setup_booking_url: `${base}/book/${encodeURIComponent(req.params.slug)}?action=${encodeURIComponent(actionType)}`,
+  });
+});
+
+app.post('/api/v1/actions/:slug/book', async (req, res) => {
+  const body = req.body || {};
+  const provider = await getProviderBySlug(req.params.slug);
+  const actionType = String(body.action_type || 'property_viewing').trim().toLowerCase();
+  const customerName = String(body.customer_name || body.investor_name || '').trim();
+  const customerPhone = String(body.customer_phone || body.investor_contact || '').trim();
+  if (!customerName || !customerPhone) {
+    return res.status(400).json({ error: 'customer_name (or investor_name) and customer_phone (or investor_contact) are required.' });
+  }
+
+  const { customer_name, investor_name, customer_phone, investor_contact, action_type, source_agent, dry_run, ...restPayload } = body;
+  const actionConfig = provider ? await getBusinessActionConfig(provider.slug, actionType) : null;
+  const booking = await createActionBooking({
+    provider_id: provider?.id || null,
+    provider_slug: provider?.slug || req.params.slug,
+    business_name: provider?.business_name || 'TalktoMyAgent Cambodia Verified Desk',
+    action_type: actionType,
+    customer_name: customerName,
+    customer_phone: customerPhone,
+    payload: restPayload,
+    source_agent: String(source_agent || 'Web / AI 1-Click Link'),
+  });
+
+  const dispatch = await dispatchActionBooking({ booking, provider, actionConfig, dryRun: Boolean(dry_run) });
+  await updateActionBookingDispatch(booking.booking_ref, {
+    dispatch_channel: dispatch.channel,
+    dispatch_status: dispatch.status,
+    dispatch_message_id: dispatch.message_id || '',
+  });
+  await logAgentQuery({
+    source: 'rest_action',
+    toolOrEndpoint: `/api/v1/actions/${req.params.slug}/book`,
+    queryText: `${actionType} for ${booking.business_name}`,
+    resultsCount: 1,
+  });
+
+  return res.status(201).json({
+    booked: true,
+    booking_ref: booking.booking_ref,
+    action_type: actionType,
+    business_name: booking.business_name,
+    dispatch,
+  });
+});
+
+app.get('/api/v1/actions/status/:bookingRef', async (req, res) => {
+  const found = (await getActionBookingByRef(req.params.bookingRef)) || (await getPawnLeadByRef(req.params.bookingRef));
+  if (!found) return res.status(404).json({ error: 'Booking or order reference not found.' });
+  return res.json(found);
+});
+
+app.get('/book/:slug', async (req, res) => {
+  const slug = String(req.params.slug || '').trim();
+  if (slug === '888upfc') return res.redirect('/book/888upfc');
+  const base = getBaseUrl(req);
+  const provider = await getProviderBySlug(slug);
+  const defaultAction =
+    String(req.query.action || '').trim().toLowerCase() ||
+    (provider?.category === 'enterprise_store'
+      ? 'product_order'
+      : provider?.category === 'pharma_distributor'
+      ? 'demo_booking'
+      : provider?.category === 'hotel_hospitality'
+      ? 'hotel_booking'
+      : 'property_viewing');
+  const schema = DEFAULT_ACTION_SCHEMAS[defaultAction] || DEFAULT_ACTION_SCHEMAS.property_viewing;
+  const bizTitle = provider?.business_name || (defaultAction === 'hotel_booking' ? 'Verified Cambodia Hotel Desk' : 'Verified Cambodia Real Estate & Land Investor Desk');
+
+  const fieldsHtml = schema.fields
+    .map((f) => {
+      const prefill = escapeHtml(String(req.query[f.key] || ''));
+      return `<label style="display:flex;flex-direction:column;gap:0.35rem;margin-bottom:0.9rem;">
+        <span style="font-size:0.86rem;font-weight:600;color:#1e293b;">${escapeHtml(f.label)} ${f.required ? '*' : ''}</span>
+        <input name="${escapeHtml(f.key)}" value="${prefill}" ${f.required ? 'required' : ''} style="padding:0.72rem 0.9rem;border:1px solid #cbd5e1;border-radius:10px;font-size:0.92rem;" />
+      </label>`;
+    })
+    .join('');
+
+  res.type('text/html; charset=utf-8').send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(schema.label)} — ${escapeHtml(bizTitle)} | TalktoMyAgent Cambodia</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body style="background:#f8fafc;margin:0;padding:2rem 1rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
+  <main style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;padding:2rem;box-shadow:0 14px 36px rgba(15,23,42,0.06);">
+    <p style="margin:0 0 1rem;"><a href="/" style="color:#059669;text-decoration:none;font-weight:700;font-size:0.88rem;">← TalktoMyAgent Cambodia</a></p>
+    <span class="badge badge-verified" style="display:inline-block;margin-bottom:0.5rem;">✓ Verified Direct Booking</span>
+    <h1 style="margin:0 0 0.25rem;font-size:1.55rem;color:#0f172a;">${escapeHtml(bizTitle)}</h1>
+    <p style="margin:0 0 1.35rem;color:#475569;font-size:0.92rem;">${escapeHtml(schema.label)} · ${escapeHtml(schema.khmer_label)}</p>
+    <form id="universal-book-form">
+      ${fieldsHtml}
+      <label style="display:flex;flex-direction:column;gap:0.35rem;margin-bottom:1.25rem;">
+        <span style="font-size:0.86rem;font-weight:600;color:#1e293b;">Additional Notes (Optional)</span>
+        <textarea name="notes" rows="2" style="padding:0.72rem 0.9rem;border:1px solid #cbd5e1;border-radius:10px;font-size:0.92rem;">${escapeHtml(String(req.query.notes || ''))}</textarea>
+      </label>
+      <button type="submit" id="ub-btn" class="btn btn-brand" style="width:100%;justify-content:center;padding:0.9rem;border-radius:12px;font-size:0.98rem;">Confirm &amp; Send Directly →</button>
+    </form>
+    <div id="ub-status" style="display:none;margin-top:1rem;padding:1rem;border-radius:12px;font-size:0.92rem;"></div>
+  </main>
+  <script>
+    const form = document.getElementById('universal-book-form');
+    const status = document.getElementById('ub-status');
+    const btn = document.getElementById('ub-btn');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      status.style.display = 'none';
+      const fd = new FormData(form);
+      const payload = { action_type: ${JSON.stringify(defaultAction)}, source_agent: ${JSON.stringify(String(req.query.source_agent || 'Web 1-Click Booking'))} };
+      for (const [k, v] of fd.entries()) payload[k] = String(v).trim();
+      try {
+        const res = await fetch(${JSON.stringify(`${base}/api/v1/actions/${encodeURIComponent(slug)}/book`)}, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not submit booking.');
+        status.style.background = '#ecfdf5';
+        status.style.border = '1px solid #10b981';
+        status.style.color = '#065f46';
+        status.innerHTML = '✓ Confirmed! Reference: <strong>' + data.booking_ref + '</strong>. Your request has been sent straight to ' + data.business_name + '.';
+        status.style.display = 'block';
+        form.reset();
+      } catch (err) {
+        status.style.background = '#fef2f2';
+        status.style.border = '1px solid #fecaca';
+        status.style.color = '#991b1b';
+        status.textContent = err.message || 'Submission failed.';
+        status.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirm & Send Directly →';
+      }
+    });
+  </script>
+</body>
+</html>`);
+});
+
+app.get('/api/admin/action-configs', requireStaff, async (req, res) => {
+  const providerId = req.query.provider_id ? Number(req.query.provider_id) : null;
+  res.json({ configs: await listBusinessActionConfigs(providerId) });
+});
+
+app.put('/api/admin/action-configs/:providerId', requireStaff, async (req, res) => {
+  const updated = await upsertBusinessActionConfig(req.params.providerId, req.body || {});
+  await logAudit(req.actorRole, 'upsert_action_config', 'provider', req.params.providerId, `Configured ${updated.action_type} (${updated.dispatch_channel})`);
+  res.json({ config: updated });
+});
+
+app.get('/api/admin/bookings', requireStaff, async (_req, res) => {
+  res.json({ bookings: await listActionBookings(100) });
 });
 
 app.get('/api/admin/logs', requireStaff, async (_req, res) => {

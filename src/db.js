@@ -255,12 +255,46 @@ const PG_SCHEMA = `
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS business_action_configs (
+    id SERIAL PRIMARY KEY,
+    provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+    action_type TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    dispatch_channel TEXT NOT NULL DEFAULT 'telegram',
+    recipient_name TEXT DEFAULT '',
+    telegram_chat_id TEXT DEFAULT '',
+    webhook_url TEXT DEFAULT '',
+    required_fields_json TEXT DEFAULT '[]',
+    instructions TEXT DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(provider_id, action_type)
+  );
+
+  CREATE TABLE IF NOT EXISTS action_bookings (
+    id SERIAL PRIMARY KEY,
+    booking_ref TEXT NOT NULL UNIQUE,
+    provider_id INTEGER REFERENCES providers(id) ON DELETE SET NULL,
+    provider_slug TEXT DEFAULT '',
+    business_name TEXT DEFAULT '',
+    action_type TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
+    customer_phone TEXT NOT NULL,
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    source_agent TEXT DEFAULT 'mcp',
+    dispatch_channel TEXT DEFAULT 'telegram',
+    dispatch_status TEXT DEFAULT 'pending',
+    dispatch_message_id TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
   CREATE INDEX IF NOT EXISTS idx_providers_status ON providers(verification_status);
   CREATE INDEX IF NOT EXISTS idx_providers_province ON providers(province);
   CREATE INDEX IF NOT EXISTS idx_providers_category ON providers(category);
   CREATE INDEX IF NOT EXISTS idx_inventory_provider ON inventory_items(provider_id);
   CREATE INDEX IF NOT EXISTS idx_feedback_provider ON customer_feedback(provider_id);
   CREATE INDEX IF NOT EXISTS idx_verified_agents_token ON verified_agents(access_token);
+  CREATE INDEX IF NOT EXISTS idx_action_configs_provider ON business_action_configs(provider_id);
+  CREATE INDEX IF NOT EXISTS idx_action_bookings_ref ON action_bookings(booking_ref);
 `;
 
 const SQLITE_SCHEMA = PG_SCHEMA
@@ -1034,4 +1068,217 @@ export async function revokeVerifiedAgent(id) {
   const res = await execRun(`UPDATE verified_agents SET status = 'revoked' WHERE id = ?`, [Number(id)]);
   return res.changes > 0;
 }
+
+// --- Universal Multi-Industry Action Configs & Bookings (Real Estate, Hotels, Orders, Demos) ---
+
+function hydrateActionConfig(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    id: Number(row.id),
+    provider_id: Number(row.provider_id),
+    enabled: Boolean(row.enabled),
+    required_fields: safeJsonParse(row.required_fields_json, []),
+  };
+}
+
+function hydrateActionBooking(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    id: Number(row.id),
+    provider_id: row.provider_id ? Number(row.provider_id) : null,
+    payload: safeJsonParse(row.payload_json, {}),
+  };
+}
+
+export async function upsertBusinessActionConfig(providerId, payload = {}) {
+  const pid = Number(providerId);
+  const actionType = String(payload.action_type || 'custom_inquiry').trim().toLowerCase();
+  const enabled = payload.enabled === false ? 0 : 1;
+  const dispatchChannel = String(payload.dispatch_channel || 'telegram').trim().toLowerCase();
+  const recipientName = String(payload.recipient_name || '').trim();
+  const telegramChatId = String(payload.telegram_chat_id || '').trim();
+  const webhookUrl = String(payload.webhook_url || '').trim();
+  const requiredFieldsJson = JSON.stringify(Array.isArray(payload.required_fields) ? payload.required_fields : []);
+  const instructions = String(payload.instructions || '').trim();
+  const now = new Date().toISOString();
+
+  const existing = await queryOne(
+    'SELECT id FROM business_action_configs WHERE provider_id = ? AND action_type = ?',
+    [pid, actionType]
+  );
+
+  if (existing) {
+    await execRun(
+      `UPDATE business_action_configs
+       SET enabled = ?, dispatch_channel = ?, recipient_name = ?, telegram_chat_id = ?,
+           webhook_url = ?, required_fields_json = ?, instructions = ?, updated_at = ?
+       WHERE id = ?`,
+      [enabled, dispatchChannel, recipientName, telegramChatId, webhookUrl, requiredFieldsJson, instructions, now, existing.id]
+    );
+  } else {
+    await insertReturningId(
+      `INSERT INTO business_action_configs (
+        provider_id, action_type, enabled, dispatch_channel, recipient_name,
+        telegram_chat_id, webhook_url, required_fields_json, instructions, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [pid, actionType, enabled, dispatchChannel, recipientName, telegramChatId, webhookUrl, requiredFieldsJson, instructions, now]
+    );
+  }
+
+  return hydrateActionConfig(
+    await queryOne('SELECT * FROM business_action_configs WHERE provider_id = ? AND action_type = ?', [pid, actionType])
+  );
+}
+
+export async function listBusinessActionConfigs(providerId = null) {
+  if (providerId) {
+    const rows = await queryAll(
+      `SELECT c.*, p.slug AS provider_slug, p.business_name
+       FROM business_action_configs c
+       JOIN providers p ON p.id = c.provider_id
+       WHERE c.provider_id = ?
+       ORDER BY c.action_type ASC`,
+      [Number(providerId)]
+    );
+    return rows.map(hydrateActionConfig);
+  }
+  const rows = await queryAll(
+    `SELECT c.*, p.slug AS provider_slug, p.business_name
+     FROM business_action_configs c
+     JOIN providers p ON p.id = c.provider_id
+     ORDER BY p.business_name ASC, c.action_type ASC`
+  );
+  return rows.map(hydrateActionConfig);
+}
+
+export async function getBusinessActionConfig(providerSlug, actionType = '') {
+  if (actionType) {
+    const row = await queryOne(
+      `SELECT c.*, p.slug AS provider_slug, p.business_name
+       FROM business_action_configs c
+       JOIN providers p ON p.id = c.provider_id
+       WHERE p.slug = ? AND c.action_type = ? AND c.enabled = 1`,
+      [String(providerSlug || '').trim(), String(actionType).trim().toLowerCase()]
+    );
+    return hydrateActionConfig(row);
+  }
+  const row = await queryOne(
+    `SELECT c.*, p.slug AS provider_slug, p.business_name
+     FROM business_action_configs c
+     JOIN providers p ON p.id = c.provider_id
+     WHERE p.slug = ? AND c.enabled = 1
+     ORDER BY c.id ASC LIMIT 1`,
+    [String(providerSlug || '').trim()]
+  );
+  return hydrateActionConfig(row);
+}
+
+const ACTION_PREFIX = {
+  property_viewing: 'PRP',
+  hotel_booking: 'HTL',
+  product_order: 'ORD',
+  demo_booking: 'DMO',
+  clinic_appointment: 'CLN',
+};
+
+export async function createActionBooking({
+  provider_id = null,
+  provider_slug = '',
+  business_name = '',
+  action_type = 'custom_inquiry',
+  customer_name,
+  customer_phone,
+  payload = {},
+  source_agent = 'mcp',
+  dispatch_channel = 'telegram',
+  dispatch_status = 'pending',
+  dispatch_message_id = '',
+}) {
+  const prefix = ACTION_PREFIX[action_type] || 'BKG';
+  const year = new Date().getFullYear();
+  const code = String(crypto.randomInt(1000, 9999));
+  const booking_ref = `TMA-${prefix}-${year}-${code}`;
+
+  const id = await insertReturningId(
+    `INSERT INTO action_bookings (
+      booking_ref, provider_id, provider_slug, business_name, action_type,
+      customer_name, customer_phone, payload_json, source_agent,
+      dispatch_channel, dispatch_status, dispatch_message_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      booking_ref,
+      provider_id ? Number(provider_id) : null,
+      String(provider_slug || ''),
+      String(business_name || ''),
+      String(action_type || 'custom_inquiry'),
+      String(customer_name || '').trim(),
+      String(customer_phone || '').trim(),
+      JSON.stringify(payload || {}),
+      String(source_agent || 'mcp').slice(0, 60),
+      String(dispatch_channel || 'telegram'),
+      String(dispatch_status || 'pending'),
+      String(dispatch_message_id || ''),
+    ]
+  );
+
+  return hydrateActionBooking(await queryOne('SELECT * FROM action_bookings WHERE id = ?', [id]));
+}
+
+export async function updateActionBookingDispatch(bookingRef, { dispatch_channel, dispatch_status, dispatch_message_id }) {
+  await execRun(
+    `UPDATE action_bookings
+     SET dispatch_channel = COALESCE(?, dispatch_channel),
+         dispatch_status = ?,
+         dispatch_message_id = ?
+     WHERE booking_ref = ?`,
+    [dispatch_channel || null, String(dispatch_status || 'pending'), String(dispatch_message_id || ''), String(bookingRef)]
+  );
+  return getActionBookingByRef(bookingRef);
+}
+
+export async function getActionBookingByRef(bookingRef) {
+  const row = await queryOne('SELECT * FROM action_bookings WHERE UPPER(booking_ref) = UPPER(?)', [
+    String(bookingRef || '').trim(),
+  ]);
+  return hydrateActionBooking(row);
+}
+
+export async function listActionBookings(limit = 50) {
+  const rows = await queryAll('SELECT * FROM action_bookings ORDER BY id DESC LIMIT ?', [
+    Math.min(Number(limit) || 50, 200),
+  ]);
+  return rows.map(hydrateActionBooking);
+}
+
+export async function searchVerifiedProperties({
+  province = '',
+  district = '',
+  property_type = '',
+  title_type = '',
+  max_budget_usd = null,
+  foreign_eligible_only = false,
+} = {}) {
+  const providers = await listProviders({ status: 'verified', category: 'real_estate', province });
+  const inv = await listInventoryItems({ inStockOnly: true });
+  const providerIds = new Set(providers.map((p) => p.id));
+
+  const propertyItems = inv.filter((item) => {
+    if (!providerIds.has(item.provider_id)) return false;
+    const hay = `${item.product_name} ${item.notes} ${(item.image_tags || []).join(' ')} ${item.district} ${item.province}`.toLowerCase();
+    if (district && !hay.includes(String(district).toLowerCase())) return false;
+    if (property_type && !hay.includes(String(property_type).toLowerCase().replace(/_/g, ' '))) return false;
+    if (title_type && !hay.includes(String(title_type).toLowerCase().replace(/_/g, ' '))) return false;
+    if (max_budget_usd && Number(item.price_usd) > Number(max_budget_usd)) return false;
+    if (foreign_eligible_only && !/(strata|condo|foreign)/i.test(hay)) return false;
+    return true;
+  });
+
+  return {
+    verified_real_estate_partners: providers,
+    verified_property_listings: propertyItems,
+  };
+}
+
 

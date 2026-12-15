@@ -155,6 +155,13 @@ app.get('/mcp', checkMcpAuth, (req, res) => {
       'book_888up_pawn_appointment',
       'check_888up_booking_status',
       'get_cambodia_trust_verification_report',
+      'search_verified_cambodia_properties',
+      'book_property_viewing_or_inquiry',
+      'get_business_action_schema',
+      'book_hotel_stay',
+      'place_verified_order',
+      'book_business_demo',
+      'check_booking_or_order_status',
     ],
   });
 });

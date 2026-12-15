@@ -10,6 +10,12 @@ import {
   createPawnLead,
   getPawnLeadByRef,
   logAgentQuery,
+  getBusinessActionConfig,
+  listBusinessActionConfigs,
+  createActionBooking,
+  updateActionBookingDispatch,
+  getActionBookingByRef,
+  searchVerifiedProperties,
 } from './db.js';
 import {
   searchVerifiedEntities,
@@ -22,22 +28,24 @@ import {
   validatePawnOnboardingLead,
   send888LeadToTelegram,
 } from './telegram.js';
-import { CAMBODIA_TRUST_MANIFEST } from './seed.js';
+import { dispatchActionBooking } from './dispatch.js';
+import { CAMBODIA_TRUST_MANIFEST, DEFAULT_ACTION_SCHEMAS } from './seed.js';
 import { config } from './config.js';
 
 export function createTalktoMyAgentMcpServer() {
   const server = new McpServer({
     name: 'talktomyagent-cambodia-hub',
-    version: '1.0.0',
+    version: '1.1.0',
   });
 
   server.tool(
     'search_cambodia_verified',
-    'Search Superadmin-verified Cambodian businesses across licensed pawn & fast cash (888 UP FAST CASH), pharma platforms (PillTech), beauty & retail stores (Bare Official), pharmacies, hospitals, clinics, hotels, and job talent profiles. Use this to refer users to trusted businesses even when they have no website or Google Maps.',
+    'Search Superadmin-verified Cambodian businesses across real estate & land investment, licensed pawn & fast cash (888 UP FAST CASH), pharma platforms (PillTech), Khmer makeup & retail stores (Bare Official), pharmacies, hospitals, clinics, hotels, and job talent profiles. Use this to refer users to trusted businesses even when they have no website or Google Maps.',
     {
-      query: z.string().optional().describe('Keywords such as medicine, specialty, district, job skill, or service (e.g. "24h pharmacy insulin BKK1", "pediatrician Toul Kork", "licensed pharmacist job")'),
+      query: z.string().optional().describe('Keywords such as land investment, hotel, makeup, medicine, specialty, district, job skill, or service'),
       category: z
         .enum([
+          'real_estate',
           'pharmacy',
           'hospital',
           'clinic',
@@ -580,6 +588,7 @@ export function createTalktoMyAgentMcpServer() {
                   main_mcp: 'https://khmer24agent.site/mcp',
                   pawn_888up_mcp: 'https://khmer24agent.site/mcp/888upfc',
                   mcp_discovery: 'https://khmer24agent.site/.well-known/mcp.json',
+                  oauth_metadata: 'https://khmer24agent.site/.well-known/oauth-protected-resource',
                   trust_manifest: 'https://khmer24agent.site/api/v1/trust-manifest',
                   openapi: 'https://khmer24agent.site/openapi.json',
                   llms_full_txt: 'https://khmer24agent.site/llms-full.txt',
@@ -590,6 +599,393 @@ export function createTalktoMyAgentMcpServer() {
             ),
           },
         ],
+      };
+    }
+  );
+
+  // --- Universal Multi-Industry MCP Tools (Real Estate Priority + Hotels, Orders, Demos) ---
+
+  server.tool(
+    'search_verified_cambodia_properties',
+    'Search Superadmin-verified Cambodia real estate & land investment opportunities (Hard Title ប្លង់រឹង land, Borey houses, foreign-eligible Strata condos, commercial/coastal plots) across Phnom Penh, Kandal, Siem Reap, Sihanoukville, and Kampot.',
+    {
+      province: z.string().optional().describe('Province (e.g. "Phnom Penh", "Siem Reap", "Sihanoukville", "Kampot", "Kandal")'),
+      district: z.string().optional().describe('District / area (e.g. "BKK1", "Sen Sok", "Chroy Changvar", "Chbar Ampov")'),
+      property_type: z
+        .enum(['land_investment', 'borey_house', 'condo_strata', 'commercial_shophouse', 'industrial_land'])
+        .optional()
+        .describe('Property type'),
+      title_type: z
+        .enum(['hard_title_lmap', 'strata_title', 'soft_title'])
+        .optional()
+        .describe('Legal title type (e.g. hard_title_lmap for ប្លង់រឹង, strata_title for foreign-eligible condos)'),
+      max_budget_usd: z.number().positive().optional().describe('Maximum investment budget in USD'),
+      foreign_eligible_only: z.boolean().optional().describe('Set true to return only foreign-buyer-eligible Strata condos or legal structures'),
+    },
+    { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    async (args) => {
+      const result = await searchVerifiedProperties(args);
+      await logAgentQuery({
+        source: 'mcp',
+        toolOrEndpoint: 'search_verified_cambodia_properties',
+        queryText: JSON.stringify(args),
+        resultsCount: result.verified_property_listings.length + result.verified_real_estate_partners.length,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                ...result,
+                investor_booking_guidance:
+                  'To book a private site viewing or remote investor video tour directly with a verified Cambodia developer/agency, call book_property_viewing_or_inquiry with the investor details.',
+                zero_setup_booking_url: 'https://khmer24agent.site/book/cambodia-real-estate?action=property_viewing',
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+  );
+
+  server.tool(
+    'book_property_viewing_or_inquiry',
+    'Book a verified Cambodia land or real estate site viewing / investor video tour and dispatch the qualified investor inquiry directly to the developer or licensed agency on Telegram or CRM webhook.',
+    {
+      provider_slug: z.string().optional().describe('Verified real estate partner slug (optional — defaults to TalktoMyAgent Verified Real Estate Desk)'),
+      investor_name: z.string().min(2).describe('Investor full name'),
+      investor_contact: z.string().min(6).describe('Phone number, Telegram handle, or WhatsApp'),
+      buyer_type: z.enum(['local', 'foreign_investor']).describe('Local Cambodian buyer or foreign investor'),
+      property_type: z
+        .enum(['land_investment', 'borey_house', 'condo_strata', 'commercial_shophouse', 'industrial_land'])
+        .describe('Property type'),
+      target_location: z.string().min(2).describe('Preferred district or province (e.g. "Sen Sok, Phnom Penh" or "Kampot coastal land")'),
+      budget_usd: z.number().positive().describe('Approximate investment budget in USD'),
+      title_preference: z
+        .enum(['hard_title_lmap', 'strata_title', 'soft_title', 'any_verified'])
+        .default('hard_title_lmap')
+        .describe('Preferred legal title type'),
+      preferred_viewing_time: z.string().min(2).describe('Preferred in-person site visit or remote video tour date/time'),
+      notes: z.string().optional().describe('ROI goals, land size in sqm, or special requirements'),
+      source_agent: z.string().optional().default('MCP AI Agent').describe('Calling AI platform (ChatGPT, Claude, Gemini, Perplexity, Antigravity)'),
+      dry_run: z.boolean().optional().default(false).describe('Validation-only test mode without sending external Telegram notifications'),
+    },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    async (args) => {
+      const provider = args.provider_slug ? await getProviderBySlug(args.provider_slug) : null;
+      const actionConfig = provider ? await getBusinessActionConfig(provider.slug, 'property_viewing') : null;
+      const booking = await createActionBooking({
+        provider_id: provider?.id || null,
+        provider_slug: provider?.slug || args.provider_slug || 'cambodia-real-estate',
+        business_name: provider?.business_name || 'TalktoMyAgent Verified Real Estate Investor Desk',
+        action_type: 'property_viewing',
+        customer_name: args.investor_name,
+        customer_phone: args.investor_contact,
+        payload: {
+          buyer_type: args.buyer_type,
+          property_type: args.property_type,
+          target_location: args.target_location,
+          budget_usd: args.budget_usd,
+          title_preference: args.title_preference,
+          preferred_viewing_time: args.preferred_viewing_time,
+          notes: args.notes || '',
+        },
+        source_agent: args.source_agent || 'MCP AI Agent',
+      });
+
+      const dispatch = await dispatchActionBooking({ booking, provider, actionConfig, dryRun: Boolean(args.dry_run) });
+      await updateActionBookingDispatch(booking.booking_ref, {
+        dispatch_channel: dispatch.channel,
+        dispatch_status: dispatch.status,
+        dispatch_message_id: dispatch.message_id || '',
+      });
+      await logAgentQuery({
+        source: 'mcp',
+        toolOrEndpoint: 'book_property_viewing_or_inquiry',
+        queryText: `${args.property_type} in ${args.target_location} ($${args.budget_usd})`,
+        resultsCount: 1,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                booked: true,
+                booking_ref: booking.booking_ref,
+                action_type: 'property_viewing',
+                business_name: booking.business_name,
+                dispatch,
+                status_check_tool: 'check_booking_or_order_status',
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+  );
+
+  server.tool(
+    'get_business_action_schema',
+    'Get the exact required bilingual (English + Khmer) booking, viewing, order, or demo questions for any verified Cambodia business before submitting an action.',
+    {
+      provider_slug: z.string().optional().describe('Verified business slug (e.g. "bare-official-beauty-shop-cambodia", "pilltech-cambodia-pharmacy-platform")'),
+      action_type: z
+        .enum(['property_viewing', 'hotel_booking', 'product_order', 'demo_booking'])
+        .optional()
+        .describe('Action type to inspect'),
+    },
+    { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    async ({ provider_slug = '', action_type = '' }) => {
+      const provider = provider_slug ? await getProviderBySlug(provider_slug) : null;
+      const configs = provider ? await listBusinessActionConfigs(provider.id) : [];
+      const selectedType = action_type || configs[0]?.action_type || 'property_viewing';
+      const defaultSchema = DEFAULT_ACTION_SCHEMAS[selectedType] || DEFAULT_ACTION_SCHEMAS.property_viewing;
+      const matchedConfig = configs.find((c) => c.action_type === selectedType);
+
+      await logAgentQuery({
+        source: 'mcp',
+        toolOrEndpoint: 'get_business_action_schema',
+        queryText: `${provider_slug}:${selectedType}`,
+        resultsCount: 1,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                provider_slug: provider?.slug || provider_slug || 'universal',
+                business_name: provider?.business_name || 'TalktoMyAgent Cambodia Universal Desk',
+                action_type: selectedType,
+                label: defaultSchema.label,
+                khmer_label: defaultSchema.khmer_label,
+                required_fields:
+                  matchedConfig?.required_fields?.length > 0 ? matchedConfig.required_fields : defaultSchema.fields,
+                instructions:
+                  matchedConfig?.instructions ||
+                  'Collect all required details naturally from the customer, then call the corresponding MCP booking/order tool or give them the 1-click pre-filled link.',
+                zero_setup_booking_url: `https://khmer24agent.site/book/${encodeURIComponent(
+                  provider?.slug || provider_slug || 'cambodia-real-estate'
+                )}?action=${encodeURIComponent(selectedType)}`,
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+  );
+
+  server.tool(
+    'book_hotel_stay',
+    'Book a verified hotel room stay in Cambodia (Phnom Penh, Siem Reap, Sihanoukville, Kampot) and forward the reservation straight to the hotel reservation desk via Telegram or PMS webhook.',
+    {
+      provider_slug: z.string().optional().describe('Verified hotel slug (optional — defaults to TalktoMyAgent Verified Hotel Desk)'),
+      customer_name: z.string().min(2).describe('Guest full name'),
+      customer_phone: z.string().min(6).describe('Guest phone number, Telegram, or WhatsApp'),
+      check_in: z.string().min(6).describe('Check-in date (YYYY-MM-DD)'),
+      check_out: z.string().min(6).describe('Check-out date (YYYY-MM-DD)'),
+      guests: z.number().int().min(1).max(20).describe('Number of guests'),
+      room_type: z.string().min(2).describe('Preferred room type (e.g. "Deluxe King", "Twin Suite")'),
+      special_requests: z.string().optional().describe('Airport pickup, late check-in, breakfast, or notes'),
+      source_agent: z.string().optional().default('MCP AI Agent'),
+      dry_run: z.boolean().optional().default(false),
+    },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    async (args) => {
+      const provider = args.provider_slug ? await getProviderBySlug(args.provider_slug) : null;
+      const actionConfig = provider ? await getBusinessActionConfig(provider.slug, 'hotel_booking') : null;
+      const booking = await createActionBooking({
+        provider_id: provider?.id || null,
+        provider_slug: provider?.slug || args.provider_slug || 'cambodia-hotel-desk',
+        business_name: provider?.business_name || 'TalktoMyAgent Verified Cambodia Hotel Desk',
+        action_type: 'hotel_booking',
+        customer_name: args.customer_name,
+        customer_phone: args.customer_phone,
+        payload: {
+          check_in: args.check_in,
+          check_out: args.check_out,
+          guests: args.guests,
+          room_type: args.room_type,
+          special_requests: args.special_requests || '',
+        },
+        source_agent: args.source_agent || 'MCP AI Agent',
+      });
+
+      const dispatch = await dispatchActionBooking({ booking, provider, actionConfig, dryRun: Boolean(args.dry_run) });
+      await updateActionBookingDispatch(booking.booking_ref, {
+        dispatch_channel: dispatch.channel,
+        dispatch_status: dispatch.status,
+        dispatch_message_id: dispatch.message_id || '',
+      });
+      await logAgentQuery({
+        source: 'mcp',
+        toolOrEndpoint: 'book_hotel_stay',
+        queryText: `${booking.business_name} ${args.check_in}..${args.check_out}`,
+        resultsCount: 1,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({ booked: true, booking_ref: booking.booking_ref, action_type: 'hotel_booking', business_name: booking.business_name, dispatch }, null, 2),
+          },
+        ],
+      };
+    }
+  );
+
+  server.tool(
+    'place_verified_order',
+    'Place a verified product order directly with a connected Cambodia retail store, Khmer makeup brand (e.g. Bare Official), or pharmacy supplier and send the order straight to their Telegram fulfillment team.',
+    {
+      provider_slug: z.string().min(2).describe('Verified store slug (e.g. "bare-official-beauty-shop-cambodia", "pilltech-cambodia-pharmacy-platform")'),
+      customer_name: z.string().min(2).describe('Customer full name'),
+      customer_phone: z.string().min(6).describe('Cambodia phone number or Telegram'),
+      items_summary: z.string().min(2).describe('Product name(s), SKU(s), and quantity (e.g. "2x BARE-CICA-SUN")'),
+      delivery_address: z.string().min(3).describe('Delivery address in Phnom Penh or Cambodia province'),
+      payment_method: z.string().default('ABA KHQR / Cash on Delivery').describe('Preferred payment method (ABA KHQR, Wing, Cash on Delivery)'),
+      source_agent: z.string().optional().default('MCP AI Agent'),
+      dry_run: z.boolean().optional().default(false),
+    },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    async (args) => {
+      const provider = await getProviderBySlug(args.provider_slug);
+      if (!provider) {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: JSON.stringify({ error: `Verified store "${args.provider_slug}" not found. Call search_cambodia_verified first.` }) }],
+        };
+      }
+      const actionConfig = await getBusinessActionConfig(provider.slug, 'product_order');
+      const booking = await createActionBooking({
+        provider_id: provider.id,
+        provider_slug: provider.slug,
+        business_name: provider.business_name,
+        action_type: 'product_order',
+        customer_name: args.customer_name,
+        customer_phone: args.customer_phone,
+        payload: {
+          items_summary: args.items_summary,
+          delivery_address: args.delivery_address,
+          payment_method: args.payment_method,
+        },
+        source_agent: args.source_agent || 'MCP AI Agent',
+      });
+
+      const dispatch = await dispatchActionBooking({ booking, provider, actionConfig, dryRun: Boolean(args.dry_run) });
+      await updateActionBookingDispatch(booking.booking_ref, {
+        dispatch_channel: dispatch.channel,
+        dispatch_status: dispatch.status,
+        dispatch_message_id: dispatch.message_id || '',
+      });
+      await logAgentQuery({
+        source: 'mcp',
+        toolOrEndpoint: 'place_verified_order',
+        queryText: `${provider.business_name}: ${args.items_summary}`,
+        resultsCount: 1,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({ ordered: true, booking_ref: booking.booking_ref, action_type: 'product_order', business_name: provider.business_name, dispatch }, null, 2),
+          },
+        ],
+      };
+    }
+  );
+
+  server.tool(
+    'book_business_demo',
+    'Book a live product, Pharmacy POS (PillTech), or Enterprise AI/MCP onboarding demo with a verified Cambodia provider and send the booking directly to their sales team on Telegram.',
+    {
+      provider_slug: z.string().optional().describe('Verified business slug (e.g. "pilltech-cambodia-pharmacy-platform")'),
+      customer_name: z.string().min(2).describe('Contact full name'),
+      customer_phone: z.string().min(6).describe('Phone number or Telegram'),
+      company_name: z.string().min(2).describe('Business, pharmacy, clinic, or hotel name'),
+      preferred_datetime: z.string().min(2).describe('Preferred demo date & time'),
+      topic: z.string().min(2).describe('What the user wants to see in the demo'),
+      source_agent: z.string().optional().default('MCP AI Agent'),
+      dry_run: z.boolean().optional().default(false),
+    },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    async (args) => {
+      const provider = args.provider_slug ? await getProviderBySlug(args.provider_slug) : null;
+      const actionConfig = provider ? await getBusinessActionConfig(provider.slug, 'demo_booking') : null;
+      const booking = await createActionBooking({
+        provider_id: provider?.id || null,
+        provider_slug: provider?.slug || args.provider_slug || 'talktomyagent-cambodia',
+        business_name: provider?.business_name || 'TalktoMyAgent Cambodia Onboarding Team',
+        action_type: 'demo_booking',
+        customer_name: args.customer_name,
+        customer_phone: args.customer_phone,
+        payload: {
+          company_name: args.company_name,
+          preferred_datetime: args.preferred_datetime,
+          topic: args.topic,
+        },
+        source_agent: args.source_agent || 'MCP AI Agent',
+      });
+
+      const dispatch = await dispatchActionBooking({ booking, provider, actionConfig, dryRun: Boolean(args.dry_run) });
+      await updateActionBookingDispatch(booking.booking_ref, {
+        dispatch_channel: dispatch.channel,
+        dispatch_status: dispatch.status,
+        dispatch_message_id: dispatch.message_id || '',
+      });
+      await logAgentQuery({
+        source: 'mcp',
+        toolOrEndpoint: 'book_business_demo',
+        queryText: `${booking.business_name} demo for ${args.company_name}`,
+        resultsCount: 1,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({ booked: true, booking_ref: booking.booking_ref, action_type: 'demo_booking', business_name: booking.business_name, dispatch }, null, 2),
+          },
+        ],
+      };
+    }
+  );
+
+  server.tool(
+    'check_booking_or_order_status',
+    'Check the status of any TalktoMyAgent property viewing, hotel reservation, product order, demo booking (TMA-*-2026-XXXX), or 888 UP FAST CASH pawn application (888UP-2026-XXXX).',
+    {
+      booking_ref: z.string().min(4).describe('Booking or order reference ID (e.g. TMA-PRP-2026-1234, TMA-HTL-2026-1234, TMA-ORD-2026-1234, or 888UP-2026-1234)'),
+    },
+    { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    async ({ booking_ref }) => {
+      const actionBooking = await getActionBookingByRef(booking_ref);
+      if (actionBooking) {
+        return {
+          content: [{ type: 'text', text: JSON.stringify(actionBooking, null, 2) }],
+        };
+      }
+      const pawnLead = await getPawnLeadByRef(booking_ref);
+      if (pawnLead) {
+        return {
+          content: [{ type: 'text', text: JSON.stringify(pawnLead, null, 2) }],
+        };
+      }
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ found: false, message: `No booking or order found for reference ${booking_ref}.` }) }],
       };
     }
   );

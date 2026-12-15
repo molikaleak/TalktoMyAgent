@@ -1,4 +1,5 @@
 export const CATEGORY_LABELS = {
+  real_estate: 'Real Estate & Land Investment',
   pharmacy: 'Pharmacy',
   hospital: 'Hospital',
   clinic: 'Medical Clinic',
@@ -8,6 +9,57 @@ export const CATEGORY_LABELS = {
   financial_services: 'Licensed Pawn & Finance',
   hotel_hospitality: 'Hospitality & Hotel',
   job_talent: 'Jobs & Talent',
+};
+
+export const DEFAULT_ACTION_SCHEMAS = {
+  property_viewing: {
+    label: 'Property / Land Investor Viewing & Inquiry',
+    khmer_label: 'ណាត់ជួបមើលដី និងអចលនទ្រព្យវិនិយោគ',
+    fields: [
+      { key: 'investor_name', label: 'Investor Full Name (ឈ្មោះវិនិយោគិន)', required: true },
+      { key: 'investor_contact', label: 'Phone / Telegram / WhatsApp (លេខទូរស័ព្ទ ឬ Telegram)', required: true },
+      { key: 'buyer_type', label: 'Buyer Type: local or foreign_investor (វិនិយោគិនក្នុងស្រុក ឬបរទេស)', required: true },
+      { key: 'property_type', label: 'Property Type: land_investment, borey_house, condo_strata, commercial_shophouse, industrial_land', required: true },
+      { key: 'target_location', label: 'Preferred District / Province (តំបន់ ឬខេត្តដែលចាប់អារម្មណ៍)', required: true },
+      { key: 'budget_usd', label: 'Investment Budget in USD (ថវិកាវិនិយោគជា USD)', required: true },
+      { key: 'title_preference', label: 'Title Preference: hard_title_lmap, strata_title, or soft_title (ប្រភេទប្លង់)', required: true },
+      { key: 'preferred_viewing_time', label: 'Preferred Site Visit or Video Tour Date/Time (ថ្ងៃម៉ោងណាត់មើលទីតាំង)', required: true },
+    ],
+  },
+  hotel_booking: {
+    label: 'Hotel Room Reservation',
+    khmer_label: 'កក់បន្ទប់សណ្ឋាគារ',
+    fields: [
+      { key: 'customer_name', label: 'Guest Full Name (ឈ្មោះភ្ញៀវ)', required: true },
+      { key: 'customer_phone', label: 'Phone / Telegram / WhatsApp (លេខទូរស័ព្ទ)', required: true },
+      { key: 'check_in', label: 'Check-In Date YYYY-MM-DD (ថ្ងៃចូលស្នាក់នៅ)', required: true },
+      { key: 'check_out', label: 'Check-Out Date YYYY-MM-DD (ថ្ងៃចាកចេញ)', required: true },
+      { key: 'guests', label: 'Number of Guests (ចំនួនភ្ញៀវ)', required: true },
+      { key: 'room_type', label: 'Preferred Room Type (ប្រភេទបន្ទប់)', required: true },
+    ],
+  },
+  product_order: {
+    label: 'Verified Product Order',
+    khmer_label: 'បញ្ជាទិញផលិតផលសុទ្ធ',
+    fields: [
+      { key: 'customer_name', label: 'Customer Full Name (ឈ្មោះអតិថិជន)', required: true },
+      { key: 'customer_phone', label: 'Cambodia Phone / Telegram (លេខទូរស័ព្ទ)', required: true },
+      { key: 'items_summary', label: 'Product Name(s), SKU & Quantity (ឈ្មោះផលិតផល និងចំនួន)', required: true },
+      { key: 'delivery_address', label: 'Delivery Address in Cambodia (អាសយដ្ឋានដឹកជញ្ជូន)', required: true },
+      { key: 'payment_method', label: 'Payment Method: ABA KHQR, Wing, or Cash on Delivery (វិធីទូទាត់)', required: true },
+    ],
+  },
+  demo_booking: {
+    label: 'Business Software / Enterprise Demo Booking',
+    khmer_label: 'ណាត់ជួបមើលការបង្ហាញប្រព័ន្ធ (Demo)',
+    fields: [
+      { key: 'customer_name', label: 'Contact Full Name (ឈ្មោះអ្នកទំនាក់ទំនង)', required: true },
+      { key: 'customer_phone', label: 'Phone / Telegram (លេខទូរស័ព្ទ ឬ Telegram)', required: true },
+      { key: 'company_name', label: 'Business / Pharmacy / Company Name (ឈ្មោះអាជីវកម្ម)', required: true },
+      { key: 'preferred_datetime', label: 'Preferred Demo Date & Time (ថ្ងៃម៉ោងណាត់ Demo)', required: true },
+      { key: 'topic', label: 'What you want to see (ប្រធានបទ ឬតម្រូវការ)', required: true },
+    ],
+  },
 };
 
 export const CAMBODIA_TRUST_MANIFEST = {
