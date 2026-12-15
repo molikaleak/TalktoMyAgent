@@ -1078,6 +1078,8 @@ function renderHumanServicePage(base) {
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${base}/" />
   <meta property="og:image" content="${base}/og-image.png" />
+  <meta property="og:image:secure_url" content="${base}/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Cambodia Agent Hub — Khmer24Agent Logo" />
@@ -2286,6 +2288,17 @@ app.get('/cambodia/:topic', async (req, res) => {
   <meta property="og:locale:alternate" content="km_KH" />
   <meta property="og:locale:alternate" content="zh_CN" />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="${base}/og-image.png" />
+  <meta property="og:image:secure_url" content="${base}/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="${base}/og-image.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">${JSON.stringify(breadcrumbSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(itemListSchema)}</script>
