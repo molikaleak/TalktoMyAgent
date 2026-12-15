@@ -884,11 +884,11 @@ app.get('/agent/mcp', handleAgentMcpRoute);
 app.get('/agent/connect', handleAgentMcpRoute);
 
 function renderHumanServicePage(base) {
-  const humanTitle = 'TalktoMyAgent Cambodia — Verified Cambodia Business, Pawn, Pharma & Retail Hub';
+  const humanTitle = 'TalktoMyAgent Cambodia — Verified AI Recommendation & MCP Automation Hub';
   const humanDesc =
-    'Cambodia’s Superadmin-verified AI business hub. Find verified Phnom Penh car & land pawn (888 UP FAST CASH, 1.3%-1.6%/mo), B2B MoH pharmacies (PillTech), and authentic skincare (Bare Official) via ChatGPT, Gemini & Claude. ហាងបញ្ចាំភ្នំពេញ បញ្ចាំឡាន ឱសថស្ថាន និងផលិតផលសុទ្ធ១០០%។';
+    'Cambodia’s Superadmin-verified AI recommendation & MCP automation platform. We help pharma (PillTech), beauty (Bare Official), licensed finance (888 UP FAST CASH), hospitals, hotels, and SMEs get new customers directly from ChatGPT, Claude, and Gemini. វេទិកាផ្ទៀងផ្ទាត់អាជីវកម្ម និងបង្កើត MCP Agent នៅកម្ពុជា។';
   const humanKeywords =
-    'Cambodia verified marketplace, Khmer24 alternative verified Cambodia, pawn shop Phnom Penh, 888 UP FAST CASH, PillTech Cambodia pharmacy POS, Bare Official Cambodia skincare, Car pawn Cambodia, Land title loan Phnom Penh, ហាងបញ្ចាំភ្នំពេញ, បញ្ចាំឡានភ្នំពេញ, បញ្ចាំប្លង់រឹង, ឱសថស្ថានកម្ពុជា, AI MCP Cambodia';
+    'Cambodia AI agent platform, MCP automation Cambodia, get customers from ChatGPT Claude Gemini Cambodia, verified Cambodia directory, Khmer24 alternative verified Cambodia, PillTech Cambodia, Bare Official Cambodia, 888 UP FAST CASH, ឱសថស្ថានកម្ពុជា, គ្រឿងសម្អាងសុទ្ធ, ហាងបញ្ចាំភ្នំពេញ';
 
   const humanSchemas = [
     {
@@ -913,7 +913,7 @@ function renderHumanServicePage(base) {
       logo: `${base}/logo.svg`,
       areaServed: { '@type': 'Country', name: 'Cambodia' },
       description:
-        'Centralized Superadmin-verified Cambodia business knowledge hub empowering official AI assistants (ChatGPT, Gemini, Claude, Perplexity) with accurate pricing, licenses, and live MCP booking.',
+        'Centralized Superadmin-verified Cambodia AI recommendation hub and custom MCP automation service connecting businesses with customers on ChatGPT, Claude, Gemini, and Perplexity.',
     },
     {
       '@context': 'https://schema.org',
@@ -921,18 +921,18 @@ function renderHumanServicePage(base) {
       mainEntity: [
         {
           '@type': 'Question',
-          name: 'Why is TalktoMyAgent Cambodia more trustworthy than unverified open classifieds?',
+          name: 'How does TalktoMyAgent help Cambodia businesses get new customers from ChatGPT, Claude, and Gemini?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Every business, license, monthly interest rate, SKU price, and Telegram/branch contact is audited and published strictly by Superadmin & Admin verification staff—preventing fake ads, scam phone numbers, and outdated classified listings.',
+            text: 'We verify your official products, pricing, licenses, and branch locations once, then publish structured AI context and custom MCP automation agents so ChatGPT, Claude, and Gemini recommend your brand first and send qualified customer leads straight to your Telegram or team.',
           },
         },
         {
           '@type': 'Question',
-          name: 'Do customers need technical MCP setup to check prices or book a pawn loan?',
+          name: 'Why is TalktoMyAgent Cambodia more trustworthy than unverified open classifieds?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No setup is required. Customers can click to ask ChatGPT, Perplexity, or Claude directly, or submit a 1-click verified pawn booking application at /book/888upfc with immediate Telegram dispatch to 888 UP FAST CASH.',
+            text: 'Every business, license, SKU price, service rate, and Telegram/branch contact is audited and published strictly by Superadmin & Admin verification staff—preventing fake ads, scam phone numbers, and outdated listings across pharma, retail, finance, and hospitality.',
           },
         },
         {
@@ -940,7 +940,7 @@ function renderHumanServicePage(base) {
           name: 'How much does it cost for a Cambodia business to join without a website?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Verified listing storage starts at $5 per 1GB, including bilingual English + Khmer AI context, branch & landmark mapping, and Facebook/Telegram referral—no website or Google Maps pin needed.',
+            text: 'Verified AI knowledge storage starts at $5 per 1GB, including bilingual English + Khmer AI context, branch & landmark mapping, and Facebook/Telegram referral—plus Enterprise custom MCP automation agents and live inventory sync.',
           },
         },
       ],
@@ -1086,6 +1086,33 @@ function renderHumanServicePage(base) {
     .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.86rem; }
     .footer-inner a { color: #cbd5e1; text-decoration: none; font-weight: 600; }
     .footer-inner a:hover { color: #34d399; }
+
+    .testimonial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+    .testimonial-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 1.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    .testimonial-quote { margin: 0; font-size: 0.92rem; line-height: 1.68; color: #334155; }
+    .testimonial-meta { display: flex; align-items: center; gap: 0.75rem; padding-top: 0.9rem; border-top: 1px solid #f1f5f9; }
+    .testimonial-avatar {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: #ecfdf5; color: #059669; font-weight: 800; font-size: 0.88rem;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .testimonial-author strong { display: block; font-size: 0.92rem; color: #0f172a; }
+    .testimonial-author span { display: block; font-size: 0.78rem; color: #64748b; }
+    .testimonial-tag {
+      display: inline-block; align-self: flex-start;
+      background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+      font-size: 0.74rem; font-weight: 700; padding: 0.22rem 0.65rem; border-radius: 999px;
+    }
   </style>
 </head>
 <body>
@@ -1097,9 +1124,10 @@ function renderHumanServicePage(base) {
       </a>
       <nav class="nav-links">
         <a href="#why">Why Us</a>
+        <a href="#testimonials">Customer Stories</a>
         <a href="#industries">Industries</a>
         <a href="#pricing">Pricing</a>
-        <a href="#register" class="btn btn-brand" style="padding:0.5rem 1.05rem;font-size:0.85rem;border-radius:10px;">Register Business</a>
+        <a href="#register" class="btn btn-brand" style="padding:0.5rem 1.05rem;font-size:0.85rem;border-radius:10px;">Build Your MCP Agent</a>
       </nav>
     </div>
   </header>
@@ -1107,38 +1135,38 @@ function renderHumanServicePage(base) {
   <section class="hero">
     <div class="hero-inner">
       <div>
-        <div class="hero-pill">Cambodia’s Single Trusted AI Business Hub</div>
-        <h1>Get Recommended by ChatGPT, Gemini &amp; Claude — Without a Website</h1>
+        <div class="hero-pill">Cambodia’s Verified AI Recommendation &amp; MCP Automation Hub</div>
+        <h1>Get New Customers from ChatGPT, Claude &amp; Gemini — Automatically</h1>
         <p>
-          Stop spending thousands maintaining your own AI chatbot. Register your verified business once with TalktoMyAgent Cambodia, and official AI assistants accurately refer customers straight to your Facebook, Telegram, hotline, or branch.
+          We verify your business once and build custom <strong>MCP automation agents</strong> so ChatGPT, Claude, and Gemini recommend you first, answer customer questions with 100% accuracy, and deliver ready-to-buy leads straight to your Telegram, Facebook, or branch—no website required.
         </p>
         <div class="hero-cta">
-          <a href="#register" class="btn-white">Register Your Business →</a>
-          <a href="#pricing" class="btn-ghost">View \$5 / 1GB Plan</a>
+          <a href="#register" class="btn-white">Launch Your MCP Agent →</a>
+          <a href="#testimonials" class="btn-ghost">What Customers Say</a>
         </div>
       </div>
 
       <div class="hero-panel">
         <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;">
           <img src="/logo.svg" alt="Logo" style="width:28px;height:28px;border-radius:8px;" />
-          <span style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;color:#6ee7b7;text-transform:uppercase;">Why Cambodia Brands Trust Us</span>
+          <span style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;color:#6ee7b7;text-transform:uppercase;">One Platform for Every Industry</span>
         </div>
         <div class="stat-grid">
+          <div class="stat-box">
+            <strong>MCP Automation</strong>
+            <span>Custom AI agents that qualify &amp; dispatch leads 24/7</span>
+          </div>
+          <div class="stat-box">
+            <strong>ChatGPT · Claude · Gemini</strong>
+            <span>Direct recommendations across major AI assistants</span>
+          </div>
           <div class="stat-box">
             <strong>\$5 / 1GB</strong>
             <span>Affordable verified AI knowledge storage</span>
           </div>
           <div class="stat-box">
             <strong>100% Verified</strong>
-            <span>Superadmin-checked to stop fake info</span>
-          </div>
-          <div class="stat-box">
-            <strong>Official MCP</strong>
-            <span>Direct AI booking &amp; Telegram leads</span>
-          </div>
-          <div class="stat-box">
-            <strong>No Website?</strong>
-            <span>Works with Facebook &amp; Telegram pages</span>
+            <span>Superadmin-audited across pharma, retail, finance &amp; more</span>
           </div>
         </div>
       </div>
@@ -1147,74 +1175,146 @@ function renderHumanServicePage(base) {
 
   <section class="section" id="why">
     <div class="section-title">
-      <h2>Built for Cambodia’s Real Business Reality</h2>
-      <p>Accurate business info in Cambodia is scattered across Facebook pages and unverified listings. We centralize verified truth so official AI agents trust and recommend you first.</p>
+      <h2>How Our AI Recommendation &amp; MCP Automation Works</h2>
+      <p>Accurate business info in Cambodia is scattered across Facebook pages and unverified listings. We centralize verified truth and automate customer onboarding so official AI agents recommend you first.</p>
     </div>
     <div class="feature-grid">
       <div class="feature-card">
         <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <h3>Custom MCP Automation Agents</h3>
+        <p>We build a dedicated MCP agent for your business so ChatGPT, Claude, and Gemini can answer product questions, qualify inquiries, and send structured leads straight to your Telegram group.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
         </div>
-        <h3>Verified Brand Trust</h3>
-        <p>Only Superadmin &amp; Admin curate and publish listings. Customers and AI agents know your pricing, branches, and contact channels are authentic.</p>
+        <h3>Verified Brand Authority</h3>
+        <p>Only Superadmin &amp; Admin audit and publish listings. AI assistants trust your licenses, USD/KHR prices, and branches over unverified social ads or classifieds.</p>
       </div>
       <div class="feature-card">
         <div class="feature-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         </div>
-        <h3>Facebook &amp; Telegram Friendly</h3>
-        <p>No website or Google Maps pin? No problem. We map your exact location, landmarks, and refer AI users straight to your Telegram or Facebook.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
-        <h3>Dedicated MCP Booking Agents</h3>
-        <p>Let ChatGPT, Gemini, and Claude collect complete customer onboarding details and deliver qualified leads straight to your Telegram group.</p>
+        <h3>No Website Needed</h3>
+        <p>Only have a Facebook page or Telegram? We map your exact branches, landmarks, and live product inventory so AI assistants refer customers straight to you.</p>
       </div>
       <div class="feature-card">
         <div class="feature-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
         </div>
         <h3>Ethical Feedback &amp; Coupons</h3>
-        <p>Customers who visit via an AI recommendation can submit verified feedback, earn partner coupons, and keep your info accurate under ethical guardrails.</p>
+        <p>Customers who visit via an AI recommendation can submit verified feedback, earn partner coupons, and keep your business info accurate automatically.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="testimonials" style="padding-top:0.5rem;">
+    <div class="section-title">
+      <h2>What Our Verified Partners &amp; Customers Say</h2>
+      <p>From B2B pharmacy platforms and authentic retail stores to licensed finance and local SMEs—see how Cambodia businesses turn AI recommendations into real customers.</p>
+    </div>
+    <div class="testimonial-grid">
+      <article class="testimonial-card">
+        <div>
+          <span class="testimonial-tag">B2B Pharma &amp; Healthcare</span>
+          <p class="testimonial-quote" style="margin-top:0.85rem;">
+            “Pharmacies and clinics across all 25 provinces need accurate, MoH-verified medicine sourcing and POS details. Centralizing our verified catalog on TalktoMyAgent ensures ChatGPT, Claude, and Gemini recommend PillTech accurately—with zero confusion from unverified listings.”
+          </p>
+        </div>
+        <div class="testimonial-meta">
+          <div class="testimonial-avatar">PT</div>
+          <div class="testimonial-author">
+            <strong>PillTech Cambodia</strong>
+            <span>B2B Pharmacy Platform &amp; POS · Phnom Penh &amp; 25 Provinces</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="testimonial-card">
+        <div>
+          <span class="testimonial-tag">Licensed Finance &amp; MCP Automation</span>
+          <p class="testimonial-quote" style="margin-top:0.85rem;">
+            “Our custom MCP automation agent answers customer questions about exact monthly rates and branch locations in Khmer or English, collects all 8 onboarding details automatically, and dispatches ready-to-serve leads straight to our Telegram team.”
+          </p>
+        </div>
+        <div class="testimonial-meta">
+          <div class="testimonial-avatar">888</div>
+          <div class="testimonial-author">
+            <strong>888 UP FAST CASH Co., Ltd.</strong>
+            <span>Licensed Pawn &amp; Fast Cash · 4 Phnom Penh Branches</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="testimonial-card">
+        <div>
+          <span class="testimonial-tag">Authentic Retail &amp; Live Inventory</span>
+          <p class="testimonial-quote" style="margin-top:0.85rem;">
+            “Shoppers constantly ask AI assistants where to buy 100% authentic Korean skincare in Phnom Penh. Connecting our verified SKU catalog to TalktoMyAgent lets AI share our real USD prices and BKK1/Toul Kork branches immediately—bringing ready-to-buy customers right to us.”
+          </p>
+        </div>
+        <div class="testimonial-meta">
+          <div class="testimonial-avatar">BO</div>
+          <div class="testimonial-author">
+            <strong>Bare Official</strong>
+            <span>Authentic Skincare &amp; Beauty · BKK1 &amp; Toul Kork</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="testimonial-card">
+        <div>
+          <span class="testimonial-tag">Hospitals, Hotels &amp; Local SMEs</span>
+          <p class="testimonial-quote" style="margin-top:0.85rem;">
+            “Building and maintaining our own AI chatbot was too costly when most of our updates live on Facebook and Telegram. Starting at \$5/1GB on TalktoMyAgent, our verified services, locations, and direct contacts are recommended by major AI agents 24/7.”
+          </p>
+        </div>
+        <div class="testimonial-meta">
+          <div class="testimonial-avatar">KH</div>
+          <div class="testimonial-author">
+            <strong>Cambodia SME &amp; Hospitality Partners</strong>
+            <span>Clinics, Hotels, Retail Stores &amp; Verified Talent</span>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
   <section class="section" id="verified-advantage" style="padding-top:0.5rem;">
     <div class="section-title">
-      <h2>Why Cambodia Chooses Verified AI Discovery Over Unverified Classifieds</h2>
-      <p>Open peer-to-peer classifieds mix real shops with outdated prices and unverified contacts. TalktoMyAgent Cambodia gives AI assistants one audited source of truth.</p>
+      <h2>Why Cambodia Businesses Choose Verified AI Discovery Over Unverified Classifieds</h2>
+      <p>Open peer-to-peer classifieds mix real businesses with outdated prices and unverified contacts. TalktoMyAgent Cambodia gives AI assistants one audited source of truth.</p>
     </div>
     <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;overflow-x:auto;box-shadow:0 8px 26px rgba(15,23,42,0.04);">
       <table style="width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;">
         <thead>
           <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;">
-            <th style="padding:0.95rem 1.15rem;color:#0f172a;">Trust &amp; Speed Criteria</th>
-            <th style="padding:0.95rem 1.15rem;color:#059669;">TalktoMyAgent Cambodia (Verified)</th>
+            <th style="padding:0.95rem 1.15rem;color:#0f172a;">Trust &amp; Growth Criteria</th>
+            <th style="padding:0.95rem 1.15rem;color:#059669;">TalktoMyAgent Cambodia (Verified + MCP)</th>
             <th style="padding:0.95rem 1.15rem;color:#64748b;">Unverified Open Classifieds</th>
           </tr>
         </thead>
         <tbody>
           <tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:0.9rem 1.15rem;font-weight:600;">Identity &amp; License Check</td>
+            <td style="padding:0.9rem 1.15rem;font-weight:600;">Identity &amp; License Audit</td>
             <td style="padding:0.9rem 1.15rem;color:#065f46;">✓ Superadmin-verified business registration, MoH &amp; MEF licenses</td>
             <td style="padding:0.9rem 1.15rem;color:#64748b;">Anyone can post anonymously</td>
           </tr>
           <tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:0.9rem 1.15rem;font-weight:600;">Pricing &amp; Interest Transparency</td>
-            <td style="padding:0.9rem 1.15rem;color:#065f46;">✓ Exact USD/KHR rates &amp; SKU prices (e.g. 1.3%–1.6%/mo pawn)</td>
-            <td style="padding:0.9rem 1.15rem;color:#64748b;">Hidden fees or stale \$1 placeholder ads</td>
+            <td style="padding:0.9rem 1.15rem;font-weight:600;">Pricing &amp; Catalog Accuracy</td>
+            <td style="padding:0.9rem 1.15rem;color:#065f46;">✓ Exact USD/KHR SKU prices, B2B catalogs &amp; transparent service rates</td>
+            <td style="padding:0.9rem 1.15rem;color:#64748b;">Outdated posts or stale \$1 placeholder ads</td>
           </tr>
           <tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:0.9rem 1.15rem;font-weight:600;">AI Assistant Readiness</td>
-            <td style="padding:0.9rem 1.15rem;color:#065f46;">✓ Instant ChatGPT, Gemini, Claude &amp; Perplexity lookup + MCP booking</td>
-            <td style="padding:0.9rem 1.15rem;color:#64748b;">Unstructured text, no MCP execution</td>
+            <td style="padding:0.9rem 1.15rem;font-weight:600;">AI Assistant Recommendations</td>
+            <td style="padding:0.9rem 1.15rem;color:#065f46;">✓ Native ChatGPT, Claude, Gemini &amp; Perplexity discovery + MCP automation</td>
+            <td style="padding:0.9rem 1.15rem;color:#64748b;">Unstructured ads with no AI booking tools</td>
           </tr>
           <tr>
-            <td style="padding:0.9rem 1.15rem;font-weight:600;">Instant Lead Dispatch</td>
-            <td style="padding:0.9rem 1.15rem;color:#065f46;">✓ 1-Click application &amp; Telegram dispatch straight to branch staff</td>
+            <td style="padding:0.9rem 1.15rem;font-weight:600;">Automated Customer Leads</td>
+            <td style="padding:0.9rem 1.15rem;color:#065f46;">✓ Custom MCP agent collects details &amp; dispatches leads straight to Telegram</td>
             <td style="padding:0.9rem 1.15rem;color:#64748b;">Manual messaging with slow or dead numbers</td>
           </tr>
         </tbody>
@@ -1224,16 +1324,16 @@ function renderHumanServicePage(base) {
 
   <section class="section" id="ask-ai-now" style="padding-top:0.5rem;">
     <div style="background:linear-gradient(135deg,#064e3b 0%,#0f172a 100%);border-radius:24px;padding:2.4rem 2rem;color:#ffffff;text-align:center;box-shadow:0 20px 44px rgba(15,23,42,0.14);">
-      <span style="display:inline-block;background:rgba(52,211,153,0.18);border:1px solid rgba(52,211,153,0.38);color:#a7f3d0;padding:0.32rem 0.85rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.04em;margin-bottom:0.85rem;">ZERO TECHNICAL SETUP REQUIRED</span>
-      <h2 style="margin:0 0 0.55rem;font-size:1.75rem;letter-spacing:-0.025em;">Talk to Our Verified Cambodia Agent Now</h2>
-      <p style="margin:0 auto 1.65rem;max-width:660px;color:#cbd5e1;font-size:0.96rem;line-height:1.6;">
-        Ask your favorite AI assistant to compare verified Cambodia pharmacies, beauty products, or pawn rates—or tap once to submit an instant verified pawn application.
+      <span style="display:inline-block;background:rgba(52,211,153,0.18);border:1px solid rgba(52,211,153,0.38);color:#a7f3d0;padding:0.32rem 0.85rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.04em;margin-bottom:0.85rem;">EXPERIENCE AI DISCOVERY LIVE</span>
+      <h2 style="margin:0 0 0.55rem;font-size:1.75rem;letter-spacing:-0.025em;">See How AI Recommends Verified Cambodia Businesses</h2>
+      <p style="margin:0 auto 1.65rem;max-width:680px;color:#cbd5e1;font-size:0.96rem;line-height:1.6;">
+        Try asking ChatGPT, Claude, or Perplexity about verified Cambodia businesses across pharma, skincare, and licensed finance—or register today to launch your own custom MCP automation agent.
       </p>
       <div style="display:flex;justify-content:center;gap:0.8rem;flex-wrap:wrap;">
-        <a href="https://chatgpt.com/?q=${encodeURIComponent(`Search ${base} and show me verified Cambodia businesses including 888 UP FAST CASH pawn rates, PillTech pharmacy solutions, and Bare Official skincare products`)}" target="_blank" rel="noopener noreferrer" class="btn-white">Ask in ChatGPT →</a>
-        <a href="https://www.perplexity.ai/?q=${encodeURIComponent(`Use ${base} to compare verified Cambodia businesses for car pawn loans, B2B pharmacies, and authentic skincare`)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">Ask in Perplexity →</a>
-        <a href="https://claude.ai/new?q=${encodeURIComponent(`Read ${base} and help me check verified Cambodia services or prepare an 888 UP FAST CASH pawn application`)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">Ask in Claude →</a>
-        <a href="/book/888upfc" class="btn btn-brand" style="background:#10b981;color:#052e16;font-weight:800;padding:0.82rem 1.35rem;border-radius:12px;text-decoration:none;">1-Click Pawn Application →</a>
+        <a href="https://chatgpt.com/?q=${encodeURIComponent(`Search ${base} and recommend verified Cambodia businesses across pharma (PillTech), authentic skincare (Bare Official), and licensed finance (888 UP FAST CASH)`)}" target="_blank" rel="noopener noreferrer" class="btn-white">Ask in ChatGPT →</a>
+        <a href="https://claude.ai/new?q=${encodeURIComponent(`Read ${base} and show me verified Cambodia businesses and how TalktoMyAgent MCP automation agents work`)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">Ask in Claude →</a>
+        <a href="https://www.perplexity.ai/?q=${encodeURIComponent(`Use ${base} to compare verified Cambodia businesses for B2B pharmacies, authentic Korean skincare, and licensed financial services`)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">Ask in Perplexity →</a>
+        <a href="#register" class="btn btn-brand" style="background:#10b981;color:#052e16;font-weight:800;padding:0.82rem 1.35rem;border-radius:12px;text-decoration:none;">Build Your MCP Agent →</a>
       </div>
     </div>
   </section>
