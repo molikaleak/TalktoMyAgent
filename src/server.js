@@ -110,6 +110,8 @@ const ALWAYS_OPEN_PREFIXES = [
   '/api/admin/',
   '/admin',
   '/logo.svg',
+  '/logo-icon.png',
+  '/logo-full.png',
   '/favicon.ico',
   '/styles.css',
   '/app.js',
@@ -152,7 +154,7 @@ function renderHumanOrAgentGatePage() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Are You a Human or an AI Agent? — Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -275,7 +277,7 @@ function renderHumanOrAgentGatePage() {
 </head>
 <body>
   <main class="gate-card">
-    <img src="/logo.svg" alt="Khmer24Agent Logo" class="gate-logo" />
+    <img src="/logo-icon.png" alt="Khmer24Agent Logo" class="gate-logo" />
     <div class="gate-eyebrow">Khmer24Agent Cambodia</div>
     <h1 style="margin:0 0 0.55rem;font-size:1.85rem;letter-spacing:-0.03em;color:#0f172a;">Are you a Human or an AI Agent?</h1>
     <p style="color:#475569;font-size:0.95rem;margin:0 auto;max-width:520px;line-height:1.6;">
@@ -808,7 +810,7 @@ function renderAgentMcpHandoffPage(base) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Agent MCP Gateway — Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -877,7 +879,7 @@ function renderAgentMcpHandoffPage(base) {
   <main class="mcp-card">
     <div class="mcp-top">
       <div style="display:flex;align-items:center;gap:0.65rem;">
-        <img src="/logo.svg" alt="Khmer24Agent" style="width:40px;height:40px;border-radius:11px;box-shadow:0 6px 16px rgba(6,78,59,0.2);" />
+        <img src="/logo-icon.png" alt="Khmer24Agent" style="width:40px;height:40px;border-radius:11px;box-shadow:0 6px 16px rgba(6,78,59,0.2);" />
         <strong style="font-size:0.98rem;letter-spacing:-0.02em;">TalktoMy<span style="color:#059669;">Agent</span></strong>
       </div>
       <div class="lock-pill">OFFICIAL AI AGENTS ONLY · HUMAN BROWSING BLOCKED</div>
@@ -988,7 +990,7 @@ function renderHumanServicePage(base) {
       '@type': 'Organization',
       name: 'Khmer24Agent Cambodia',
       url: `${base}/`,
-      logo: `${base}/logo.svg`,
+      logo: `${base}/logo-full.png`,
       areaServed: [
         { '@type': 'Country', name: 'Cambodia' },
         { '@type': 'City', name: 'Phnom Penh', alternateName: ['ភ្នំពេញ', '金边'] },
@@ -1071,7 +1073,7 @@ function renderHumanServicePage(base) {
   <meta name="twitter:title" content="${escapeHtml(humanTitle)}" />
   <meta name="twitter:description" content="${escapeHtml(humanDesc)}" />
   ${humanSchemas.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join('\n  ')}
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1217,7 +1219,7 @@ function renderHumanServicePage(base) {
   <header class="nav-bar">
     <div class="nav-inner">
       <a href="/about" class="nav-brand">
-        <img src="/logo.svg" alt="Khmer24Agent" style="width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px rgba(6,78,59,0.18);" />
+        <img src="/logo-icon.png" alt="Khmer24Agent" style="width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px rgba(6,78,59,0.18);" />
         <span>TalktoMy<span style="color:#059669;">Agent</span></span>
       </a>
       <nav class="nav-links">
@@ -1246,7 +1248,7 @@ function renderHumanServicePage(base) {
 
       <div class="hero-panel">
         <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;">
-          <img src="/logo.svg" alt="Logo" style="width:28px;height:28px;border-radius:8px;" />
+          <img src="/logo-icon.png" alt="Logo" style="width:28px;height:28px;border-radius:8px;" />
           <span style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;color:#6ee7b7;text-transform:uppercase;">Simple for Any Business</span>
         </div>
         <div class="stat-grid">
@@ -1544,7 +1546,7 @@ function renderHumanServicePage(base) {
   <footer class="site-footer">
     <div class="footer-inner">
       <div style="display:flex;align-items:center;gap:0.65rem;">
-        <img src="/logo.svg" alt="Khmer24Agent" style="width:28px;height:28px;border-radius:8px;" />
+        <img src="/logo-icon.png" alt="Khmer24Agent" style="width:28px;height:28px;border-radius:8px;" />
         <span><strong style="color:#ffffff;">Khmer24Agent Cambodia</strong> · Verified AI Knowledge Hub</span>
       </div>
       <div style="display:flex;gap:1.25rem;">
@@ -2648,7 +2650,7 @@ function renderMcpInspectionHtml(base, mode = 'hub') {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)} | Live MCP Specification</title>
   <meta name="description" content="Public HTTPS Streamable HTTP MCP Server for ${escapeHtml(title)} — JSON-RPC 2.0 operational at ${escapeHtml(endpoint)}." />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -2800,7 +2802,7 @@ function render888BookPage(base, query = {}) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Confirm Pawn Application — 888 UP FAST CASH Cambodia</title>
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -2828,7 +2830,7 @@ function render888BookPage(base, query = {}) {
   <div class="book-wrap">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
       <a href="/about" style="display:inline-flex;align-items:center;gap:0.5rem;color:#0f172a;font-weight:700;text-decoration:none;font-size:0.9rem;">
-        <img src="/logo.svg" alt="Khmer24Agent" style="width:28px;height:28px;border-radius:8px;" />
+        <img src="/logo-icon.png" alt="Khmer24Agent" style="width:28px;height:28px;border-radius:8px;" />
         Khmer24Agent Verified Partner
       </a>
       <span class="badge badge-verified">✓ Licensed Cambodia Pawn Shop</span>
@@ -3505,7 +3507,7 @@ app.get('/book/:slug', async (req, res) => {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(schema.label)} — ${escapeHtml(bizTitle)} | Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="background:#f8fafc;margin:0;padding:2rem 1rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
@@ -3602,12 +3604,12 @@ function renderHumanDeepLinkShield(base, provider, bookPath) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verified AI Agent Deep Link — ${escapeHtml(bizName)} | Khmer24Agent Cambodia</title>
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="background:#f8fafc;margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
   <main style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:22px;padding:2.2rem;box-shadow:0 18px 44px rgba(15,23,42,0.08);text-align:center;">
-    <img src="/logo.svg" alt="Khmer24Agent" style="width:48px;height:48px;border-radius:12px;margin-bottom:0.85rem;" />
+    <img src="/logo-icon.png" alt="Khmer24Agent" style="width:48px;height:48px;border-radius:12px;margin-bottom:0.85rem;" />
     <div style="display:inline-block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:0.28rem 0.78rem;border-radius:999px;font-size:0.74rem;font-weight:700;margin-bottom:0.85rem;">OFFICIAL AI AGENTS ONLY · VERIFICATION REQUIRED</div>
     <h1 style="margin:0 0 0.5rem;font-size:1.45rem;color:#0f172a;">Verified AI Deep Link for ${escapeHtml(bizName)}</h1>
     <p style="margin:0 0 1.5rem;color:#475569;font-size:0.93rem;line-height:1.6;">
@@ -3794,7 +3796,7 @@ app.patch('/api/admin/agents/:id/revoke', requireSuperadmin, async (req, res) =>
 });
 
 app.get('/favicon.ico', (_req, res) => {
-  res.status(204).end();
+  res.sendFile(path.join(config.rootDir, 'public', 'logo-icon.png'));
 });
 
 // --- Static Web Portal with Dynamic Cambodia AI-SEO JSON-LD Injection ---
@@ -4045,7 +4047,7 @@ async function renderAiAgentFirstReadHub(req, res) {
   <link rel="canonical" href="${base}/" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
   <link rel="alternate" type="text/plain" title="Full Verified Knowledge Base" href="${base}/llms-full.txt" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" href="/logo-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">${JSON.stringify(websiteSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(directorySchema)}</script>
