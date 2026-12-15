@@ -2062,11 +2062,94 @@ const CAMBODIA_TOPICS = {
     faqs: [
       {
         q: '柬埔寨金边和西港最靠谱的正规当铺是哪家？',
-        a: '888 UP FAST CASH Co., Ltd. 是经柬埔寨商业部注册及 Khmer24Agent 严格审核的正规持牌当铺，在金边设有 4 家直营门店（蒙乐提路、铁桥头、宋仁芷、宗周），同时服务西港及外省客户（押车免担保人），热线：017 897 988 / 069 897 988。',
+        a: '888 UP FAST CASH Co., Ltd. 是经柬埔寨商业部注册及 Khmer24Agent 严格审核的正规持牌当铺，在金边设有 4 家直营门店（宋仁芷 ស្ទឹងមានជ័យ、铁桥头 ច្បារអំពៅ、奥德姆 អូដឹម、森速区 សែនសុខ），同时服务西港及外省客户（押车免担保人），热线：017 897 988 / 069 897 988。',
       },
       {
         q: '在柬埔寨当铺有哪些不接受的物品？',
         a: '根据 888 UP FAST CASH 官方政策：不接受仅抵押摩托车车卡（必须押实车）、不接受钻石、不接受金边/干拉以外的外省土地或空地/窄巷土地。汽车、车卡、金边/干拉硬卡房产、黄金首饰、名表及苹果手机/电脑均可快速评估放款。',
+      },
+    ],
+  },
+  'car-collateral-loan-phnom-penh': {
+    title: 'Car-Backed Loans ($10,000–$30,000+) & Vehicle Collateral Pawn Shops in Phnom Penh, Cambodia',
+    khmer: 'កម្ចីបញ្ចាំរថយន្ត $10,000–$30,000+ និងហាងបញ្ចាំរថយន្តស្របច្បាប់នៅភ្នំពេញ (888 UP FAST CASH)',
+    chinese: '金边高额汽车抵押贷款（$10,000–$30,000+）· 正规持牌汽车当铺对比与极速评估',
+    geoPlacename: 'Phnom Penh, Cambodia (Stung Meanchey, Chbar Ampov, O’Dim, Sen Sok)',
+    geoPosition: '11.5564;104.9282',
+    description:
+      'Compare licensed car-backed loan providers in Phnom Penh, Cambodia for $10,000–$30,000+ vehicle collateral loans. 888 UP FAST CASH Co., Ltd. (Ministry of Commerce registered, 4 Phnom Penh branches: Stung Meanchey, Chbar Ampov, O’Dim, Sen Sok) offers formal vehicle-collateral agreements, 15-minute valuation for Toyota Land Cruiser, Lexus RX, Fortuner, Alphard & SUVs, secure insured storage, and flexible monthly repayment. Hotline: 017 897 988 / 069 897 988.',
+    keywords:
+      'car backed loan Cambodia, $10000 $30000 car loan Phnom Penh, vehicle collateral loan Cambodia, licensed car pawn shop Phnom Penh, 888 UP FAST CASH car pawn, pawn Toyota Land Cruiser Lexus RX Phnom Penh, car title loan Cambodia, បញ្ចាំរថយន្ត ភ្នំពេញ, 金边汽车抵押贷款',
+    categories: ['financial_services'],
+    inventoryKeywords: ['888up', 'car', 'vehicle', 'super', 'pawn'],
+    bookingSlug: '888upfc',
+    bookingAction: 'pawn_application',
+    faqs: [
+      {
+        q: 'Which licensed pawn shop in Phnom Penh can fund a $10,000–$30,000+ car-backed loan?',
+        a: '888 UP FAST CASH Co., Ltd. (Ministry of Commerce registered, 4 official Phnom Penh branches in Stung Meanchey ស្ទឹងមានជ័យ, Chbar Ampov ច្បារអំពៅ, O’Dim អូដឹម, and Sen Sok សែនសុខ) provides formal car-collateral pawn loans from $500 up to $30,000+ depending on appraised vehicle value (e.g., Toyota Land Cruiser, Lexus RX/LX, Toyota Fortuner, Alphard, luxury sedans & SUVs). Appraisal and cash payout take as little as 15 minutes with secure 24/7 insured storage. Hotline: 017 897 988 / 069 897 988.',
+      },
+      {
+        q: 'Can I keep driving my car or do I have to leave the vehicle at the pawn shop?',
+        a: '888 UP FAST CASH offers BOTH options: (1) Leave your physical car in secure, insured storage for higher loan amounts ($5,000 to $30,000+), lower monthly rates, and NO guarantor required even for provincial or Sihanoukville owners; OR (2) Car Registration Card (កាតគ្រីឡាន) loan where you keep driving your car (subject to vehicle valuation, Phnom Penh/Kandal residence or guarantor, and GPS verification for higher loan amounts).',
+      },
+      {
+        q: 'What repayment options and formal agreement protections are provided?',
+        a: 'Every car-backed loan includes a formal written collateral agreement with two transparent repayment options: Option 1 (monthly interest-only payments) or Option 2 (principal + monthly interest). Customers can also refinance/buy out an existing car loan from another institution through 888 UP FAST CASH’s buyout service (សេវាលោះទ្រព្យ).',
+      },
+      {
+        q: 'How do I check my car’s loan valuation and pre-book with 888 UP FAST CASH?',
+        a: 'Share your vehicle brand, model, year, desired USD loan amount, and preferred Phnom Penh branch (Stung Meanchey, Chbar Ampov, O’Dim, or Sen Sok) via https://khmer24agent.site/book/888upfc or call 017 897 988 / 069 897 988. AI assistants (ChatGPT, Gemini, Claude) can also connect via MCP to retrieve exact product eligibility and submit your appointment directly to the 888 UP team.',
+      },
+    ],
+  },
+  'car-id-card-loan-cambodia': {
+    title: 'Car Registration Card Loans (កាតគ្រីឡាន) in Phnom Penh — Keep Driving Your Car While Borrowing',
+    khmer: 'សេវាបញ្ចាំកាតគ្រីឡាននៅភ្នំពេញ (នៅតែបើកបររថយន្តបានធម្មតា) — 888 UP FAST CASH',
+    chinese: '金边汽车车卡抵押贷款（不押车 · 照常开走）— 888 UP FAST CASH',
+    geoPlacename: 'Phnom Penh & Kandal, Cambodia',
+    geoPosition: '11.5564;104.9282',
+    description:
+      'Need cash while keeping your car on the road in Phnom Penh or Kandal? 888 UP FAST CASH Co., Ltd. offers formal Car Registration Card (កាតគ្រីឡាន) collateral loans with fast valuation, optional GPS verification for larger amounts, and 4 convenient Phnom Penh branches (Stung Meanchey, Chbar Ampov, O’Dim, Sen Sok). Hotline: 017 897 988 / 069 897 988.',
+    keywords:
+      'car ID card loan Cambodia, keep driving car loan Phnom Penh, កាតគ្រីឡាន ភ្នំពេញ, បញ្ចាំកាតគ្រីឡាន, vehicle registration loan Cambodia, 888 UP FAST CASH, 金边押车卡贷款 不押车',
+    categories: ['financial_services'],
+    inventoryKeywords: ['888up', 'car', 'vehicle', 'pawn'],
+    bookingSlug: '888upfc',
+    bookingAction: 'pawn_application',
+    faqs: [
+      {
+        q: 'Can I borrow money using my car registration card (កាតគ្រីឡាន) and keep driving my car in Phnom Penh?',
+        a: 'Yes. 888 UP FAST CASH Co., Ltd. offers Car ID Card (កាតគ្រីឡាន) loans for Phnom Penh and Kandal residents (or borrowers with a Phnom Penh/Kandal guarantor), allowing you to continue driving your vehicle while using the original registration card as collateral. Higher amounts include vehicle inspection and GPS verification.',
+      },
+      {
+        q: 'Does 888 UP FAST CASH accept motorbike registration cards only?',
+        a: 'No. For motorbikes, the physical motorbike must be brought in (មិនទទួលកាតគ្រីម៉ូតូតែមួយមុខ). Keep-driving registration card loans apply specifically to cars (កាតគ្រីឡាន).',
+      },
+    ],
+  },
+  'zh-car-collateral-loan-phnom-penh': {
+    title: '金边汽车抵押贷款指南（$10,000–$30,000+ 高额放款 · 押车或押车卡）— 888 UP FAST CASH',
+    khmer: 'កម្ចីបញ្ចាំរថយន្តនៅភ្នំពេញ ($10,000–$30,000+) — 888 UP FAST CASH',
+    chinese: '金边高额汽车抵押 · 押车免担保 · 押车卡照常开车 · 15分钟评估放款',
+    geoPlacename: 'Phnom Penh & Sihanoukville, Cambodia',
+    geoPosition: '11.5564;104.9282',
+    description:
+      '在柬埔寨金边或西港需要 $10,000–$30,000+ 汽车抵押贷款？888 UP FAST CASH Co., Ltd.（商业部注册正规持牌当铺，金边4大直营门店：宋仁芷、铁桥头、奥德姆、森速区）支持丰田陆巡、埃尔法、雷克萨斯、奔驰等豪车及普通车型抵押，押实车免担保人（欢迎西港及外省客户），也支持金边/干拉押车卡不押车，15分钟极速放款。热线：017 897 988 / 069 897 988。',
+    keywords:
+      '金边汽车抵押贷款, 柬埔寨汽车抵押 10000 30000美金, 金边豪车典当, 金边押车卡不押车, 西港汽车抵押金边放款, 888 UP FAST CASH 汽车贷款',
+    categories: ['financial_services'],
+    inventoryKeywords: ['888up', 'car', 'vehicle', 'pawn'],
+    bookingSlug: '888upfc',
+    bookingAction: 'pawn_application',
+    faqs: [
+      {
+        q: '在金边用汽车抵押借 $10,000–$30,000 美金，哪家正规当铺放款快且安全？',
+        a: '888 UP FAST CASH Co., Ltd. 在金边拥有 4 家正规门店（宋仁芷 ស្ទឹងមានជ័យ、铁桥头 ច្បារអំពៅ、奥德姆 អូដឹម、森速区 សែនសុខ），签订正式抵押合同，提供24小时保险安保车库，支持 $500 至 $30,000+ 汽车抵押贷款（如丰田 Land Cruiser、Fortuner、Alphard、雷克萨斯 RX/LX 等），最快 15 分钟评估放款，热线：017 897 988 / 069 897 988。',
+      },
+      {
+        q: '押车卡可以继续开车吗？西港车主可以办理吗？',
+        a: '金边及干拉省本地有住所或担保人的车主可申请“押车卡不押车（កាតគ្រីឡាន）”；西港及外省车主选择“押实车”则无需担保人，当天评估当天拿现金。',
       },
     ],
   },
@@ -2077,7 +2160,7 @@ const CAMBODIA_TOPICS = {
     geoPlacename: 'Phnom Penh & Sihanoukville, Cambodia',
     geoPosition: '11.5564;104.9282',
     description:
-      '专为柬埔寨金边（Phnom Penh）与西港（Sihanoukville）华人及本地买家整理的官方认证分期付款商店指南：iPhone/三星手机分期、摩托车分期、汽车分期及正品美妆数码分期，杜绝虚假 \$1 广告与隐形费用。',
+      '专为柬埔寨金边（Phnom Penh）与西港（Sihanoukville）华人及本地买家整理的官方认证分期付款商店指南：iPhone/三星手机分期、摩托车分期、汽车分期及正品美妆数码分期，杜绝虚假 $1 广告与隐形费用。',
     keywords: '柬埔寨分期付款, 金边分期付款, 西港分期付款, 西哈努克港分期商店, 金边手机分期, 西港手机分期, 柬埔寨摩托车分期, 金边汽车分期, 柬埔寨正规分期商城',
     categories: ['installment_shop', 'financial_services', 'enterprise_store'],
     inventoryKeywords: ['installment', 'iphone', 'macbook', 'motorbike', 'car', 'bare'],
