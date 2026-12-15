@@ -6,6 +6,7 @@ const ACTION_TITLES = {
   product_order: 'VERIFIED PRODUCT ORDER',
   demo_booking: 'VERIFIED BUSINESS DEMO BOOKING',
   clinic_appointment: 'VERIFIED CLINIC / HOSPITAL APPOINTMENT',
+  service_appointment: 'VERIFIED SALON / SPA / SERVICE APPOINTMENT',
   custom_inquiry: 'VERIFIED BUSINESS INQUIRY',
 };
 

@@ -8,10 +8,23 @@ export const CATEGORY_LABELS = {
   enterprise_store: 'Beauty & Retail Store',
   financial_services: 'Licensed Pawn & Finance',
   hotel_hospitality: 'Hospitality & Hotel',
+  salon_spa_service: 'Salon, Spa & Local Services',
   job_talent: 'Jobs & Talent',
 };
 
 export const DEFAULT_ACTION_SCHEMAS = {
+  service_appointment: {
+    label: 'Salon, Spa & Local Service Appointment',
+    khmer_label: 'កក់ម៉ោងហាងកាត់សក់ ហាងកែសម្ផស្ស និងស្ប៉ា',
+    fields: [
+      { key: 'customer_name', label: 'Customer Full Name (ឈ្មោះអតិថិជន)', required: true },
+      { key: 'customer_phone', label: 'Phone / Telegram (លេខទូរស័ព្ទ ឬ Telegram)', required: true },
+      { key: 'service_requested', label: 'Service Needed — e.g. Haircut, Facial, Khmer Massage, Nails, Spa (សេវាកម្មដែលត្រូវការ)', required: true },
+      { key: 'preferred_branch', label: 'Preferred Branch / District (សាខា ឬខណ្ឌដែលងាយស្រួល)', required: true },
+      { key: 'preferred_datetime', label: 'Preferred Date & Time (ថ្ងៃ និងម៉ោងណាត់ជួប)', required: true },
+      { key: 'staff_preference', label: 'Therapist / Stylist Preference — Optional (ជម្រើសជាង ឬអ្នកម៉ាស្សា)', required: false },
+    ],
+  },
   property_viewing: {
     label: 'Property / Land Investor Viewing & Inquiry',
     khmer_label: 'ណាត់ជួបមើលដី និងអចលនទ្រព្យវិនិយោគ',

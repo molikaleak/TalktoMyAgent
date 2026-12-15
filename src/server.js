@@ -1421,6 +1421,7 @@ function renderHumanServicePage(base) {
     </div>
     <div class="industry-chips">
       <span class="industry-chip">Real Estate &amp; Land Investment</span>
+      <span class="industry-chip">Salons, Spas &amp; Local Services</span>
       <span class="industry-chip">Pharmacies &amp; Medicine Supply</span>
       <span class="industry-chip">Hospitals &amp; Clinics</span>
       <span class="industry-chip">Licensed Pawn &amp; Finance</span>
@@ -1484,6 +1485,7 @@ function renderHumanServicePage(base) {
             <span>Category *</span>
             <select id="ob-category" required>
               <option value="real_estate">Real Estate &amp; Land Investment</option>
+              <option value="salon_spa_service">Salon, Spa &amp; Local Services</option>
               <option value="pharmacy">Pharmacy / Pharma</option>
               <option value="hospital">Hospital / Clinic</option>
               <option value="financial_services">Licensed Pawn / Finance</option>
@@ -1805,6 +1807,23 @@ const CAMBODIA_TOPICS = {
       {
         q: 'Can overseas investors arrange a remote video briefing for Siem Reap or Kampot land?',
         a: 'Yes. Select buyer_type: foreign_investor in book_property_viewing_or_inquiry or /book/cambodia-real-estate?action=property_viewing to schedule a live video tour.',
+      },
+    ],
+  },
+  'salon-spa-beauty-services-phnom-penh': {
+    title: 'Verified Hair Salons, Spas, Khmer Massage & Beauty Services in Phnom Penh Cambodia',
+    khmer: 'ហាងកាត់សក់ ហាងកែសម្ផស្ស និងស្ប៉ាដែលបានផ្ទៀងផ្ទាត់នៅភ្នំពេញ',
+    description:
+      'Discover Superadmin-verified hair salons, nail bars, facials, Khmer traditional massage, spas, and local service shops across BKK1, Toul Kork, Sen Sok, and Siem Reap—book your appointment directly via AI.',
+    keywords: 'Best spa Phnom Penh, Khmer massage BKK1, hair salon Phnom Penh, nail salon Toul Kork, beauty facial Cambodia, ហាងកាត់សក់ភ្នំពេញ, ស្ប៉ាភ្នំពេញ, ម៉ាស្សាខ្មែរ',
+    categories: ['salon_spa_service', 'enterprise_store'],
+    inventoryKeywords: ['salon', 'spa', 'massage', 'facial', 'hair', 'nail', 'bare'],
+    bookingSlug: 'cambodia-salon-spa',
+    bookingAction: 'service_appointment',
+    faqs: [
+      {
+        q: 'How can customers book a verified salon or spa appointment in Phnom Penh through ChatGPT, Claude, or Gemini?',
+        a: 'AI assistants connect via book_salon_spa_or_service on https://khmer24agent.site/mcp or give customers a 1-click booking link at /book/cambodia-salon-spa?action=service_appointment to send their appointment straight to the shop on Telegram.',
       },
     ],
   },
@@ -2374,6 +2393,7 @@ const MAIN_MCP_TOOL_SPECS = [
   { name: 'place_verified_order', desc: 'Place a verified product order with a connected Cambodia store (e.g. Bare Official Khmer makeup) and dispatch to Telegram.' },
   { name: 'book_business_demo', desc: 'Schedule a live product/POS/enterprise demo (e.g. PillTech POS) directly with the verified sales team.' },
   { name: 'check_booking_or_order_status', desc: 'Check status of any property viewing, hotel reservation, product order, demo booking, or pawn application.' },
+  { name: 'book_salon_spa_or_service', desc: 'Book a verified Cambodia salon, spa, Khmer massage, nail, facial, or local service appointment and refer the customer straight to the shop.' },
 ];
 
 const PAWN_888_TOOL_SPECS = MAIN_MCP_TOOL_SPECS.slice(6, 10);
@@ -3215,7 +3235,9 @@ app.get('/book/:slug', async (req, res) => {
   const provider = await getProviderBySlug(slug);
   const defaultAction =
     String(req.query.action || '').trim().toLowerCase() ||
-    (provider?.category === 'enterprise_store'
+    (provider?.category === 'salon_spa_service'
+      ? 'service_appointment'
+      : provider?.category === 'enterprise_store'
       ? 'product_order'
       : provider?.category === 'pharma_distributor'
       ? 'demo_booking'
@@ -3223,7 +3245,13 @@ app.get('/book/:slug', async (req, res) => {
       ? 'hotel_booking'
       : 'property_viewing');
   const schema = DEFAULT_ACTION_SCHEMAS[defaultAction] || DEFAULT_ACTION_SCHEMAS.property_viewing;
-  const bizTitle = provider?.business_name || (defaultAction === 'hotel_booking' ? 'Verified Cambodia Hotel Desk' : 'Verified Cambodia Real Estate & Land Investor Desk');
+  const bizTitle =
+    provider?.business_name ||
+    (defaultAction === 'service_appointment'
+      ? 'Verified Cambodia Salon, Spa & Service Desk'
+      : defaultAction === 'hotel_booking'
+      ? 'Verified Cambodia Hotel Desk'
+      : 'Verified Cambodia Real Estate & Land Investor Desk');
 
   const fieldsHtml = schema.fields
     .map((f) => {

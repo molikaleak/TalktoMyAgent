@@ -1181,6 +1181,7 @@ const ACTION_PREFIX = {
   product_order: 'ORD',
   demo_booking: 'DMO',
   clinic_appointment: 'CLN',
+  service_appointment: 'SVC',
 };
 
 export async function createActionBooking({

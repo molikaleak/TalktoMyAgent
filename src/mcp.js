@@ -54,6 +54,7 @@ export function createTalktoMyAgentMcpServer() {
           'enterprise_store',
           'financial_services',
           'hotel_hospitality',
+          'salon_spa_service',
           'job_talent',
         ])
         .optional()
@@ -738,7 +739,7 @@ export function createTalktoMyAgentMcpServer() {
     {
       provider_slug: z.string().optional().describe('Verified business slug (e.g. "bare-official-beauty-shop-cambodia", "pilltech-cambodia-pharmacy-platform")'),
       action_type: z
-        .enum(['property_viewing', 'hotel_booking', 'product_order', 'demo_booking'])
+        .enum(['property_viewing', 'hotel_booking', 'product_order', 'demo_booking', 'service_appointment'])
         .optional()
         .describe('Action type to inspect'),
     },
@@ -986,6 +987,77 @@ export function createTalktoMyAgentMcpServer() {
       }
       return {
         content: [{ type: 'text', text: JSON.stringify({ found: false, message: `No booking or order found for reference ${booking_ref}.` }) }],
+      };
+    }
+  );
+
+  server.tool(
+    'book_salon_spa_or_service',
+    'Book a verified Cambodia hair salon, nail salon, beauty facial, Khmer massage, spa, barbershop, or local service appointment and refer the customer directly to the shop on Telegram or webhook.',
+    {
+      provider_slug: z.string().optional().describe('Verified salon, spa, or service provider slug (optional — defaults to TalktoMyAgent Verified Salon & Spa Desk)'),
+      customer_name: z.string().min(2).describe('Customer full name'),
+      customer_phone: z.string().min(6).describe('Cambodia phone number or Telegram'),
+      service_requested: z.string().min(2).describe('Requested service (e.g. "Khmer Traditional Massage 90m", "Haircut & Blowdry", "Gel Manicure", "Facial")'),
+      preferred_branch: z.string().min(2).describe('Preferred district or branch (e.g. "BKK1, Phnom Penh", "Toul Kork", "Siem Reap")'),
+      preferred_datetime: z.string().min(2).describe('Preferred appointment date & time'),
+      staff_preference: z.string().optional().describe('Optional therapist or stylist preference'),
+      notes: z.string().optional().describe('Special requests or group size'),
+      source_agent: z.string().optional().default('MCP AI Agent'),
+      dry_run: z.boolean().optional().default(false),
+    },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    async (args) => {
+      const provider = args.provider_slug ? await getProviderBySlug(args.provider_slug) : null;
+      const actionConfig = provider ? await getBusinessActionConfig(provider.slug, 'service_appointment') : null;
+      const booking = await createActionBooking({
+        provider_id: provider?.id || null,
+        provider_slug: provider?.slug || args.provider_slug || 'cambodia-salon-spa',
+        business_name: provider?.business_name || 'TalktoMyAgent Verified Salon, Spa & Service Desk',
+        action_type: 'service_appointment',
+        customer_name: args.customer_name,
+        customer_phone: args.customer_phone,
+        payload: {
+          service_requested: args.service_requested,
+          preferred_branch: args.preferred_branch,
+          preferred_datetime: args.preferred_datetime,
+          staff_preference: args.staff_preference || '',
+          notes: args.notes || '',
+        },
+        source_agent: args.source_agent || 'MCP AI Agent',
+      });
+
+      const dispatch = await dispatchActionBooking({ booking, provider, actionConfig, dryRun: Boolean(args.dry_run) });
+      await updateActionBookingDispatch(booking.booking_ref, {
+        dispatch_channel: dispatch.channel,
+        dispatch_status: dispatch.status,
+        dispatch_message_id: dispatch.message_id || '',
+      });
+      await logAgentQuery({
+        source: 'mcp',
+        toolOrEndpoint: 'book_salon_spa_or_service',
+        queryText: `${args.service_requested} (${args.preferred_branch})`,
+        resultsCount: 1,
+      });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                booked: true,
+                booking_ref: booking.booking_ref,
+                action_type: 'service_appointment',
+                business_name: booking.business_name,
+                dispatch,
+                zero_setup_booking_url: `https://khmer24agent.site/book/${encodeURIComponent(booking.provider_slug)}?action=service_appointment`,
+              },
+              null,
+              2
+            ),
+          },
+        ],
       };
     }
   );

@@ -162,6 +162,7 @@ app.get('/mcp', checkMcpAuth, (req, res) => {
       'place_verified_order',
       'book_business_demo',
       'check_booking_or_order_status',
+      'book_salon_spa_or_service',
     ],
   });
 });
