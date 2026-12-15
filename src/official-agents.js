@@ -21,7 +21,7 @@ const OFFICIAL_PROVIDER_RULES = [
   },
   {
     provider: 'Google Gemini',
-    pattern: /(Gemini|Google-Extended|Google-CloudVertexBot|GoogleOther|Googlebot)/i,
+    pattern: /(Gemini|Google-Extended|Google-CloudVertexBot|GoogleOther|Googlebot|Google-Read-Aloud|Google-InspectionTool|Google-NotebookLM|GoogleProducer|APIs-Google|Google-Safety|Google-Agent)/i,
   },
   {
     provider: 'Google Antigravity',

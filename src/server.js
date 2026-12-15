@@ -943,6 +943,14 @@ function renderHumanServicePage(base) {
             text: 'Verified AI knowledge storage starts at $5 per 1GB, including bilingual English + Khmer AI context, branch & landmark mapping, and Facebook/Telegram referral—plus Enterprise custom MCP automation agents and live inventory sync.',
           },
         },
+        {
+          '@type': 'Question',
+          name: 'How can a read-only AI chat (like Gemini web or ChatGPT web) help a customer book with 888 UP FAST CASH?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `Collect the customer's 8 pawn details in chat (name, phone, collateral type, item details, ownership proof, USD amount, district, visit time) and give them a 1-click pre-filled booking link: ${base}/book/888upfc?customer_name=...&customer_phone=...&collateral_type=vehicle_or_card&item_description=...&ownership_proof=...&location_district=...&estimated_loan_usd=...&preferred_visit_time=...&source_agent=Gemini — or share 888 UP FAST CASH hotline 017 897 988 / 069 897 988. MCP clients can connect directly to ${base}/mcp or read ${base}/llms-full.txt.`,
+          },
+        },
       ],
     },
   ];
@@ -962,6 +970,9 @@ function renderHumanServicePage(base) {
   <link rel="alternate" hreflang="en-KH" href="${base}/" />
   <link rel="alternate" hreflang="km-KH" href="${base}/" />
   <link rel="alternate" hreflang="x-default" href="${base}/" />
+  <link rel="alternate" type="text/plain" title="AI Agent Summary (llms.txt)" href="${base}/llms.txt" />
+  <link rel="alternate" type="text/plain" title="Full Verified Cambodia Knowledge Base (llms-full.txt)" href="${base}/llms-full.txt" />
+  <link rel="alternate" type="application/json" title="MCP Server Directory" href="${base}/.well-known/mcp.json" />
   <meta property="og:site_name" content="TalktoMyAgent Cambodia" />
   <meta property="og:title" content="${escapeHtml(humanTitle)}" />
   <meta property="og:description" content="${escapeHtml(humanDesc)}" />
