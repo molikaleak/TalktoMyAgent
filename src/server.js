@@ -116,8 +116,11 @@ const ALWAYS_OPEN_PREFIXES = [
   '/logo-horizontal-reversed.png',
   '/mark.png',
   '/mark-reversed.png',
+  '/favicon-48.png',
   '/favicon-64.png',
   '/favicon-180.png',
+  '/favicon-192.png',
+  '/og-image.png',
   '/favicon.ico',
   '/styles.css',
   '/app.js',
@@ -1074,14 +1077,22 @@ function renderHumanServicePage(base) {
   <meta property="og:description" content="${escapeHtml(humanDesc)}" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${base}/" />
+  <meta property="og:image" content="${base}/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Cambodia Agent Hub — Khmer24Agent Logo" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="km_KH" />
   <meta property="og:locale:alternate" content="zh_CN" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escapeHtml(humanTitle)}" />
   <meta name="twitter:description" content="${escapeHtml(humanDesc)}" />
+  <meta name="twitter:image" content="${base}/og-image.png" />
   ${humanSchemas.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join('\n  ')}
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3808,7 +3819,7 @@ app.patch('/api/admin/agents/:id/revoke', requireSuperadmin, async (req, res) =>
 });
 
 app.get('/favicon.ico', (_req, res) => {
-  res.sendFile(path.join(config.rootDir, 'public', 'logo-icon.png'));
+  res.type('image/x-icon').sendFile(path.join(config.rootDir, 'public', 'favicon.ico'));
 });
 
 // --- Static Web Portal with Dynamic Cambodia AI-SEO JSON-LD Injection ---
@@ -4059,9 +4070,23 @@ async function renderAiAgentFirstReadHub(req, res) {
   <link rel="canonical" href="${base}/" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
   <link rel="alternate" type="text/plain" title="Full Verified Knowledge Base" href="${base}/llms-full.txt" />
+  <meta property="og:site_name" content="Khmer24Agent — Cambodia Agent Hub" />
+  <meta property="og:title" content="Khmer24Agent Cambodia — Verified Pawn Shop, Installment &amp; Business Hub for AI Agents" />
+  <meta property="og:description" content="Cambodia's authoritative Superadmin-verified AI Agent &amp; MCP knowledge hub for ChatGPT, Gemini, Claude, and Perplexity — 888 UP FAST CASH, PillTech, Bare Official &amp; more." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="${base}/" />
+  <meta property="og:image" content="${base}/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="${base}/og-image.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
   <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Khmer24Agent — Cambodia Agent Hub', alternateName: 'Cambodia Agent Hub', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/favicon-192.png`, width: 192, height: 192 }, image: `${base}/og-image.png` })}</script>
   <script type="application/ld+json">${JSON.stringify(websiteSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(directorySchema)}</script>
   ${orgSchemas.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join('\n  ')}
