@@ -456,7 +456,29 @@ async function syncSeedCatalog() {
   const slugToId = new Map(existingProviders.map((r) => [r.slug, Number(r.id)]));
 
   for (const item of SEED_PROVIDERS) {
-    if (slugToId.has(item.slug)) continue;
+    if (slugToId.has(item.slug)) {
+      if (item.slug === '888-up-fast-cash-cambodia') {
+        const updateSql =
+          'UPDATE providers SET district = ?, address = ?, landmark_directions = ?, languages = ?, products_and_services = ?, agent_context = ?, knowledge_base = ?, updated_at = ? WHERE slug = ?';
+        const uParams = [
+          item.district || '',
+          item.address || '',
+          item.landmark_directions || '',
+          JSON.stringify(item.languages || ['Khmer', 'English', 'Chinese']),
+          item.products_and_services || '',
+          item.agent_context || '',
+          JSON.stringify(item.knowledge_base || {}),
+          new Date().toISOString(),
+          item.slug,
+        ];
+        if (pgPool) {
+          await pgPool.query(toPgSql(updateSql), uParams);
+        } else {
+          sqliteDb.prepare(updateSql).run(...uParams);
+        }
+      }
+      continue;
+    }
     const params = buildProviderSeedParams(item);
     if (pgPool) {
       const res = await pgPool.query(`${toPgSql(PROVIDER_INSERT_SQL)} ON CONFLICT (slug) DO NOTHING RETURNING id`, params);

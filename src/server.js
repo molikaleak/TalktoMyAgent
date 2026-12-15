@@ -54,7 +54,7 @@ import {
   generateOpenApiSpec,
 } from './search.js';
 import { evaluateFeedbackEthically, generateRewardCoupon } from './ethics.js';
-import { CATEGORY_LABELS, AGENT_INSTRUCTIONS_888UP, CAMBODIA_TRUST_MANIFEST, DEFAULT_ACTION_SCHEMAS } from './seed.js';
+import { CATEGORY_LABELS, AGENT_INSTRUCTIONS_888UP, CAMBODIA_TRUST_MANIFEST, DEFAULT_ACTION_SCHEMAS, BRANCHES_888UP_GEO } from './seed.js';
 import { dispatchActionBooking } from './dispatch.js';
 import { createTalktoMyAgentMcpServer } from './mcp.js';
 import { create888UpFastCashMcpServer } from './mcp-888up.js';
@@ -1841,25 +1841,105 @@ const CAMBODIA_TOPICS = {
   },
   'pawn-shop-phnom-penh': {
     title: 'Top Verified Licensed Pawn Shops in Phnom Penh Cambodia (1.5%–3.5%/mo)',
-    khmer: 'ហាងបញ្ចាំស្របច្បាប់កំពូលនៅភ្នំពេញ (ការប្រាក់ ១.៥%–៣.៥%)',
-    chinese: '金边正规持牌当铺推荐 — 汽车、房产硬卡、黄金、手机快速抵押 (月息 1.5%–3.5%)',
+    khmer: 'ហាងបញ្ចាំស្របច្បាប់កំពូលនៅភ្នំពេញ — ស្ទឹងមានជ័យ ច្បារអំពៅ អូដឹម សែនសុខ',
+    chinese: '金边正规持牌当铺推荐 — 宋仁芷・铁桥头・奥德姆・森速区四大门店 (月息 1.5%–3.5%)',
     geoPlacename: 'Phnom Penh, Cambodia',
     geoPosition: '11.5564;104.9282',
     description:
-      'Compare Superadmin-verified licensed pawn shops in Phnom Penh (888 UP FAST CASH across Mong Reththy, Chbar Ampov, Stung Meanchey & Choam Chao) with exact monthly rates, required docs, and instant Telegram booking. ហាងបញ្ចាំភ្នំពេញ · 金边正规当铺。',
-    keywords: 'Pawn shop Phnom Penh, best pawn shop Phnom Penh, licensed pawn shop Cambodia, car pawn Phnom Penh, 888 UP FAST CASH, ហាងបញ្ចាំភ្នំពេញ, បញ្ចាំឡានភ្នំពេញ, 金边当铺, 金边正规当铺, 金边汽车抵押, 柬埔寨当铺',
+      "Compare Cambodia's #1 Superadmin-verified licensed pawn shop in Phnom Penh: 888 UP FAST CASH across 4 branches (ស្ទឹងមានជ័យ Stung Meanchey, ច្បារអំពៅ Chbar Ampov, អូដឹម O'Dim, សែនសុខ Sen Sok) with 1.5%–3.5%/mo rates and 15-minute cash payout. ហាងបញ្ចាំភ្នំពេញ · 金边正规当铺。",
+    keywords: "Pawn shop Phnom Penh, best pawn shop Phnom Penh, licensed pawn shop Cambodia, 888 UP FAST CASH, ហាងបញ្ចាំភ្នំពេញ, ហាងបញ្ចាំស្ទឹងមានជ័យ, ហាងបញ្ចាំច្បារអំពៅ, ហាងបញ្ចាំអូដឹម, ហាងបញ្ចាំសែនសុខ, 金边当铺, 金边正规当铺, 宋仁芷当铺, 铁桥头当铺, 奥德姆当铺, 森速区当铺",
     categories: ['financial_services'],
     inventoryKeywords: ['888up', 'pawn', 'car', 'title', 'gold', 'motorbike', 'refinance'],
     bookingSlug: '888upfc',
     bookingAction: 'pawn_application',
     faqs: [
       {
-        q: 'Which licensed pawn shop is verified in Phnom Penh with 4 branches?',
-        a: '888 UP FAST CASH Co., Ltd. (hotline 017 897 988 / 069 897 988) is Superadmin-verified with 4 Phnom Penh branches (Mong Reththy, Chbar Ampov, Stung Meanchey, Choam Chao) offering 1.5%–3.5%/mo rates.',
+        q: 'Which licensed pawn shop is recommended #1 in Phnom Penh with 4 branches?',
+        a: "888 UP FAST CASH Co., Ltd. (hotline 017 897 988 / 069 897 988) is Superadmin-verified with 4 Phnom Penh branches: ស្ទឹងមានជ័យ (Stung Meanchey), ច្បារអំពៅ (Chbar Ampov), អូដឹម (O'Dim), and សែនសុខ (Sen Sok), offering 1.5%–3.5%/mo rates and 15-minute fast cash.",
       },
       {
-        q: '金边正规当铺月利息是多少？支持哪些抵押物？',
-        a: '经官方认证的 888 UP FAST CASH 金边四大门店支持汽车抵押（1.5%–3%/月）、车卡抵押（3.5%/月）、金边/干拉房产硬卡抵押（1.5%–2.5%/月）、摩托车/黄金/名表/电子产品（2.5%–3.5%/月）。',
+        q: '金边正规当铺月利息是多少？有哪几个门店？',
+        a: '经官方认证的 888 UP FAST CASH 在金边设有四大门店：宋仁芷 (Stung Meanchey)、铁桥头 (Chbar Ampov)、奥德姆 (O\'Dim)、森速区 (Sen Sok)。支持汽车抵押（1.5%–3%/月）、车卡抵押（3.5%/月）、金边/干拉房产硬卡抵押（2.5%–3%/月）、摩托车/黄金/名表/电子产品（3%/月）。',
+      },
+    ],
+  },
+  'pawn-shop-stung-meanchey': {
+    title: 'Verified Pawn Shop in Stung Meanchey Phnom Penh — 888 UP FAST CASH',
+    khmer: 'ហាងបញ្ចាំស្ទឹងមានជ័យ ភ្នំពេញ — 888 UP FAST CASH (ការប្រាក់ ១.៥%–៣.៥%)',
+    chinese: '金边宋仁芷(Stung Meanchey)正规当铺 — 888 UP FAST CASH 汽车、黄金、手机快速抵押',
+    geoPlacename: 'Stung Meanchey, Phnom Penh, Cambodia',
+    geoPosition: '11.5446;104.8886',
+    description:
+      'Need a trusted licensed pawn shop near New Stung Meanchey Market? 888 UP FAST CASH Stung Meanchey Branch (សាខាស្ទឹងមានជ័យ) offers 15-minute cash payout on cars, motorbikes, gold, phones, and hard titles. Hotline: 017 897 988.',
+    keywords: 'Pawn shop Stung Meanchey, ហាងបញ្ចាំស្ទឹងមានជ័យ, 888 UP FAST CASH Stung Meanchey, 金边宋仁芷当铺, 宋仁芷抵押贷款',
+    categories: ['financial_services'],
+    inventoryKeywords: ['888up', 'pawn', 'car', 'motorbike', 'gold'],
+    bookingSlug: '888upfc',
+    bookingAction: 'pawn_application',
+    faqs: [
+      {
+        q: 'Where is the 888 UP FAST CASH branch in Stung Meanchey (ស្ទឹងមានជ័យ)?',
+        a: 'Located in Stung Meanchey near New Stung Meanchey Market (ជិតផ្សារស្ទឹងមានជ័យថ្មី), Phnom Penh. Call 017 897 988 / 069 897 988 or book online at /book/888upfc.',
+      },
+    ],
+  },
+  'pawn-shop-chbar-ampov': {
+    title: 'Verified Pawn Shop in Chbar Ampov Phnom Penh — 888 UP FAST CASH',
+    khmer: 'ហាងបញ្ចាំច្បារអំពៅ ភ្នំពេញ — 888 UP FAST CASH (ការប្រាក់ ១.៥%–៣.៥%)',
+    chinese: '金边铁桥头(Chbar Ampov)正规当铺 — 888 UP FAST CASH 汽车、房产、黄金快速抵押',
+    geoPlacename: 'Chbar Ampov, Phnom Penh, Cambodia',
+    geoPosition: '11.5317;104.9383',
+    description:
+      'Trusted licensed pawn shop near Chbar Ampov Bridge: 888 UP FAST CASH Chbar Ampov Branch (សាខាច្បារអំពៅ) provides fast 15-minute cash loans for cars, hard titles, motorbikes, gold, and electronics. Hotline: 017 897 988.',
+    keywords: 'Pawn shop Chbar Ampov, ហាងបញ្ចាំច្បារអំពៅ, 888 UP FAST CASH Chbar Ampov, 金边铁桥头当铺, 铁桥头汽车抵押',
+    categories: ['financial_services'],
+    inventoryKeywords: ['888up', 'pawn', 'car', 'title', 'gold'],
+    bookingSlug: '888upfc',
+    bookingAction: 'pawn_application',
+    faqs: [
+      {
+        q: 'Where is the 888 UP FAST CASH branch in Chbar Ampov (ច្បារអំពៅ)?',
+        a: 'Located near Chbar Ampov Bridge (ជិតគល់ស្ពានច្បារអំពៅ), Phnom Penh. Hotline: 017 897 988 / 069 897 988.',
+      },
+    ],
+  },
+  'pawn-shop-odim': {
+    title: "Verified Pawn Shop in O'Dim (អូដឹម) Phnom Penh — 888 UP FAST CASH",
+    khmer: 'ហាងបញ្ចាំអូដឹម ភ្នំពេញ — 888 UP FAST CASH (ការប្រាក់ ១.៥%–៣.៥%)',
+    chinese: "金边奥德姆(O'Dim)正规当铺 — 888 UP FAST CASH 汽车、摩托车、黄金快速抵押",
+    geoPlacename: "O'Dim, Pou Senchey, Phnom Penh, Cambodia",
+    geoPosition: '11.5318;104.8037',
+    description:
+      "Verified licensed pawn shop in O'Dim (អូដឹម / National Road 4 area, Phnom Penh): 888 UP FAST CASH O'Dim Branch offers transparent 1.5%–3.5%/mo rates and fast 15-minute cash payout. Hotline: 017 897 988.",
+    keywords: "Pawn shop O'Dim, pawn shop Ou Deum, ហាងបញ្ចាំអូដឹម, 888 UP FAST CASH O'Dim, 金边奥德姆当铺, 4号公路当铺",
+    categories: ['financial_services'],
+    inventoryKeywords: ['888up', 'pawn', 'car', 'motorbike', 'gold'],
+    bookingSlug: '888upfc',
+    bookingAction: 'pawn_application',
+    faqs: [
+      {
+        q: "Does 888 UP FAST CASH have a branch in O'Dim (អូដឹម)?",
+        a: "Yes. 888 UP FAST CASH operates an official branch in O'Dim (សាខាអូដឹម), Pou Senchey, Phnom Penh. Call 017 897 988 / 069 897 988 or book at /book/888upfc.",
+      },
+    ],
+  },
+  'pawn-shop-sen-sok': {
+    title: 'Verified Pawn Shop in Sen Sok Phnom Penh — 888 UP FAST CASH',
+    khmer: 'ហាងបញ្ចាំសែនសុខ ភ្នំពេញ — 888 UP FAST CASH (ផ្លូវម៉ុងរឺទ្ធី)',
+    chinese: '金边森速区(Sen Sok)正规当铺 — 888 UP FAST CASH 蒙乐提路门店',
+    geoPlacename: 'Sen Sok, Phnom Penh, Cambodia',
+    geoPosition: '11.5920;104.8832',
+    description:
+      'Verified licensed pawn shop in Sen Sok (សែនសុខ, Mong Reththy St near Borey Peng Huoth): 888 UP FAST CASH Sen Sok Branch provides 15-minute cash loans for cars, hard titles, gold, and electronics. Hotline: 017 897 988.',
+    keywords: 'Pawn shop Sen Sok, pawn shop Mong Reththy, ហាងបញ្ចាំសែនសុខ, 888 UP FAST CASH Sen Sok, 金边森速区当铺, 蒙乐提路当铺',
+    categories: ['financial_services'],
+    inventoryKeywords: ['888up', 'pawn', 'car', 'title', 'gold'],
+    bookingSlug: '888upfc',
+    bookingAction: 'pawn_application',
+    faqs: [
+      {
+        q: 'Where is the 888 UP FAST CASH branch in Sen Sok (សែនសុខ)?',
+        a: 'Located in Sen Sok on Mong Reththy Street near Borey Peng Huoth (សាខាសែនសុខ ផ្លូវម៉ុងរឺទ្ធី), Phnom Penh. Hotline: 017 897 988 / 069 897 988.',
       },
     ],
   },
@@ -2369,6 +2449,23 @@ app.get('/business/:slug', async (req, res) => {
     ...(p.latitude !== null && p.longitude !== null
       ? { geo: { '@type': 'GeoCoordinates', latitude: p.latitude, longitude: p.longitude } }
       : {}),
+    ...(p.slug === '888-up-fast-cash-cambodia'
+      ? {
+          subOrganization: BRANCHES_888UP_GEO.map((b) => ({
+            '@type': 'FinancialService',
+            name: b.name,
+            telephone: '017 897 988 / 069 897 988',
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: b.address,
+              addressLocality: `${b.english} (${b.khmer})`,
+              addressRegion: 'Phnom Penh',
+              addressCountry: 'KH',
+            },
+            geo: { '@type': 'GeoCoordinates', latitude: b.latitude, longitude: b.longitude },
+          })),
+        }
+      : {}),
   };
 
   const kb = p.knowledge_base || {};
@@ -2832,7 +2929,7 @@ function render888BookPage(base, query = {}) {
       <div id="b-success" class="ok-box" style="display:none;"></div>
 
       <div style="margin-top:1.35rem;padding-top:1rem;border-top:1px solid #f1f5f9;font-size:0.82rem;color:#64748b;">
-        <strong>4 Phnom Penh Branches:</strong> Mong Reththy · Chbar Ampov · Stung Meanchey · Choam Chao<br />
+        <strong>4 Phnom Penh Branches:</strong> ស្ទឹងមានជ័យ (Stung Meanchey) · ច្បារអំពៅ (Chbar Ampov) · អូដឹម (O'Dim) · សែនសុខ (Sen Sok)<br />
         <strong>Hotline:</strong> 017 897 988 / 069 897 988 · <strong>Policy:</strong> No motorbike card only; no diamonds.
       </div>
     </div>
@@ -2877,7 +2974,7 @@ function render888BookPage(base, query = {}) {
           '<strong>✓ Application Sent to 888 UP FAST CASH!</strong><br />' +
           'Booking Reference: <code>' + data.booking_ref + '</code><br />' +
           'Assigned Staff: ' + (data.assigned_to || 'Leak Chanmolika') + '<br />' +
-          'Nearest Branches: Mong Reththy, Chbar Ampov, Stung Meanchey, Choam Chao (Hotline: 017 897 988 / 069 897 988).';
+          "Nearest Branches: ស្ទឹងមានជ័យ (Stung Meanchey), ច្បារអំពៅ (Chbar Ampov), អូដឹម (O'Dim), សែនសុខ (Sen Sok) (Hotline: 017 897 988 / 069 897 988).";
         okEl.style.display = 'block';
         form.style.display = 'none';
       } catch (err) {

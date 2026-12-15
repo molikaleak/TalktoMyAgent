@@ -71,10 +71,10 @@ export function create888UpFastCashMcpServer() {
                 hotline: '017 897 988 / 069 897 988',
                 email: '888.upfastcash@gmail.com',
                 branches: [
-                  'Branch 1: Mong Reththy St, near Borey Peng Huoth (The Star Quaterier) — ផ្លូវម៉ុងរឺទ្ធី ជិតបុរីប៉េងហួត (ដឹស្តាខ្វតធឺរៀ)',
-                  'Branch 2: Chbar Ampov (near Chbar Ampov bridge foot) — ច្បារអំពៅ (ជិតគល់ស្ពានច្បារអំពៅ)',
-                  'Branch 3: Stung Meanchey (near New Stung Meanchey Market) — ស្ទឹងមានជ័យ (ជិតផ្សារស្ទឹងមានជ័យថ្មី)',
-                  'Branch 4: Choam Chao (near Ring Road bridge) — ចោមចៅ (ជិតស្ពានក្រវ៉ាត់ក្រុង)',
+                  'Branch 1 (ស្ទឹងមានជ័យ · Stung Meanchey · 宋仁芷): near New Stung Meanchey Market — សាខាស្ទឹងមានជ័យ',
+                  'Branch 2 (ច្បារអំពៅ · Chbar Ampov · 铁桥头): near Chbar Ampov Bridge — សាខាច្បារអំពៅ',
+                  "Branch 3 (អូដឹម · O'Dim · 奥德姆): O'Dim (Ou Deum), National Road 4 area — សាខាអូដឹម",
+                  'Branch 4 (សែនសុខ · Sen Sok · 森速区): Mong Reththy St, near Borey Peng Huoth — សាខាសែនសុខ',
                 ],
                 loan_products: [
                   { collateral: 'Car (រថយន្ត)', amount: '<$5,000 or $5,000+', monthly_interest: '1.5% - 3%', docs: 'Physical car + registration card, inspection, sticker, road tax + ID/Passport + Family Book copy', notes: 'No guarantor needed even for provincial customers if leaving the car.' },
