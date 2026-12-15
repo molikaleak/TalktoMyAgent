@@ -282,6 +282,8 @@ export async function initDb() {
       const countRes = await pgPool.query('SELECT COUNT(*)::int AS count FROM providers');
       if (Number(countRes.rows[0]?.count || 0) === 0) {
         await seedInitialData();
+      } else {
+        await syncSeedCatalog();
       }
       console.log('Database ready: PostgreSQL (DATABASE_URL)');
     } else {
@@ -296,6 +298,8 @@ export async function initDb() {
       const countRow = sqliteDb.prepare('SELECT COUNT(*) AS count FROM providers').get();
       if (Number(countRow?.count || 0) === 0) {
         await seedInitialData();
+      } else {
+        await syncSeedCatalog();
       }
       console.log(`Database ready: SQLite (${config.dbPath})`);
     }
@@ -306,99 +310,146 @@ export async function initDb() {
 
 export const getDb = initDb;
 
+const PROVIDER_INSERT_SQL = `
+  INSERT INTO providers (
+    slug, business_name, khmer_name, logo_url, category, moh_license_number,
+    verification_status, verification_notes, province, district, address,
+    latitude, longitude, landmark_directions,
+    google_maps_url, phone, telegram, facebook_page, website, email,
+    hours, is_24_hours, delivery_available, languages, specialties,
+    products_and_services, agent_context, knowledge_base, insurance_accepted,
+    plan_tier, storage_used_mb, coupon_offer, community_advisory,
+    submitted_by_contact, verified_at
+  ) VALUES (
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  )
+`;
+
+const INVENTORY_INSERT_SQL = `
+  INSERT INTO inventory_items (
+    provider_id, sku, product_name, brand, price_usd,
+    in_stock, stock_qty, image_tags, image_url, notes
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
+
+function buildProviderSeedParams(item) {
+  return [
+    item.slug,
+    item.business_name,
+    item.khmer_name || '',
+    item.logo_url || '',
+    item.category,
+    item.moh_license_number || '',
+    item.verification_status,
+    item.verification_notes || '',
+    item.province,
+    item.district || '',
+    item.address || '',
+    item.latitude ?? null,
+    item.longitude ?? null,
+    item.landmark_directions || '',
+    item.google_maps_url || '',
+    item.phone || '',
+    item.telegram || '',
+    item.facebook_page || '',
+    item.website || '',
+    item.email || '',
+    item.hours || '',
+    item.is_24_hours ? 1 : 0,
+    item.delivery_available ? 1 : 0,
+    JSON.stringify(item.languages || ['Khmer']),
+    JSON.stringify(item.specialties || []),
+    item.products_and_services || '',
+    item.agent_context || '',
+    JSON.stringify(item.knowledge_base || {}),
+    item.insurance_accepted || '',
+    item.plan_tier || 'standard_5usd_1gb',
+    Number(item.storage_used_mb || 15),
+    item.coupon_offer || '',
+    item.community_advisory || '',
+    item.submitted_by_contact || '',
+    item.verification_status === 'verified' ? new Date().toISOString() : null,
+  ];
+}
+
+function buildInventorySeedParams(providerId, inv) {
+  return [
+    providerId,
+    inv.sku,
+    inv.product_name,
+    inv.brand || '',
+    Number(inv.price_usd || 0),
+    inv.in_stock ? 1 : 0,
+    Number(inv.stock_qty || 0),
+    JSON.stringify(inv.image_tags || []),
+    inv.image_url || '',
+    inv.notes || '',
+  ];
+}
+
 async function seedInitialData() {
   const slugToId = new Map();
-  const insertSql = `
-    INSERT INTO providers (
-      slug, business_name, khmer_name, logo_url, category, moh_license_number,
-      verification_status, verification_notes, province, district, address,
-      latitude, longitude, landmark_directions,
-      google_maps_url, phone, telegram, facebook_page, website, email,
-      hours, is_24_hours, delivery_available, languages, specialties,
-      products_and_services, agent_context, knowledge_base, insurance_accepted,
-      plan_tier, storage_used_mb, coupon_offer, community_advisory,
-      submitted_by_contact, verified_at
-    ) VALUES (
-      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-    )
-  `;
 
   for (const item of SEED_PROVIDERS) {
-    const params = [
-      item.slug,
-      item.business_name,
-      item.khmer_name || '',
-      item.logo_url || '',
-      item.category,
-      item.moh_license_number || '',
-      item.verification_status,
-      item.verification_notes || '',
-      item.province,
-      item.district || '',
-      item.address || '',
-      item.latitude ?? null,
-      item.longitude ?? null,
-      item.landmark_directions || '',
-      item.google_maps_url || '',
-      item.phone || '',
-      item.telegram || '',
-      item.facebook_page || '',
-      item.website || '',
-      item.email || '',
-      item.hours || '',
-      item.is_24_hours ? 1 : 0,
-      item.delivery_available ? 1 : 0,
-      JSON.stringify(item.languages || ['Khmer']),
-      JSON.stringify(item.specialties || []),
-      item.products_and_services || '',
-      item.agent_context || '',
-      JSON.stringify(item.knowledge_base || {}),
-      item.insurance_accepted || '',
-      item.plan_tier || 'standard_5usd_1gb',
-      Number(item.storage_used_mb || 15),
-      item.coupon_offer || '',
-      item.community_advisory || '',
-      item.submitted_by_contact || '',
-      item.verification_status === 'verified' ? new Date().toISOString() : null,
-    ];
+    const params = buildProviderSeedParams(item);
     let id;
     if (pgPool) {
-      const res = await pgPool.query(`${toPgSql(insertSql)} ON CONFLICT (slug) DO NOTHING RETURNING id`, params);
+      const res = await pgPool.query(`${toPgSql(PROVIDER_INSERT_SQL)} ON CONFLICT (slug) DO NOTHING RETURNING id`, params);
       id = res.rows[0]?.id ? Number(res.rows[0].id) : null;
     } else {
-      const res = sqliteDb.prepare(insertSql).run(...params);
+      const res = sqliteDb.prepare(PROVIDER_INSERT_SQL).run(...params);
       id = Number(res.lastInsertRowid);
     }
     if (id) slugToId.set(item.slug, id);
   }
 
-  const invSql = `
-    INSERT INTO inventory_items (
-      provider_id, sku, product_name, brand, price_usd,
-      in_stock, stock_qty, image_tags, image_url, notes
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `;
-
   for (const inv of SEED_INVENTORY) {
     const providerId = slugToId.get(inv.provider_slug);
     if (!providerId) continue;
-    const params = [
-      providerId,
-      inv.sku,
-      inv.product_name,
-      inv.brand || '',
-      Number(inv.price_usd || 0),
-      inv.in_stock ? 1 : 0,
-      Number(inv.stock_qty || 0),
-      JSON.stringify(inv.image_tags || []),
-      inv.image_url || '',
-      inv.notes || '',
-    ];
+    const params = buildInventorySeedParams(providerId, inv);
     if (pgPool) {
-      await pgPool.query(toPgSql(invSql), params);
+      await pgPool.query(toPgSql(INVENTORY_INSERT_SQL), params);
     } else {
-      sqliteDb.prepare(invSql).run(...params);
+      sqliteDb.prepare(INVENTORY_INSERT_SQL).run(...params);
     }
+  }
+}
+
+async function syncSeedCatalog() {
+  const existingProviders = pgPool
+    ? (await pgPool.query('SELECT id, slug FROM providers')).rows
+    : sqliteDb.prepare('SELECT id, slug FROM providers').all();
+  const slugToId = new Map(existingProviders.map((r) => [r.slug, Number(r.id)]));
+
+  for (const item of SEED_PROVIDERS) {
+    if (slugToId.has(item.slug)) continue;
+    const params = buildProviderSeedParams(item);
+    if (pgPool) {
+      const res = await pgPool.query(`${toPgSql(PROVIDER_INSERT_SQL)} ON CONFLICT (slug) DO NOTHING RETURNING id`, params);
+      if (res.rows[0]?.id) slugToId.set(item.slug, Number(res.rows[0].id));
+    } else {
+      const res = sqliteDb.prepare(PROVIDER_INSERT_SQL).run(...params);
+      slugToId.set(item.slug, Number(res.lastInsertRowid));
+    }
+  }
+
+  const existingSkus = pgPool
+    ? (await pgPool.query('SELECT sku FROM inventory_items')).rows
+    : sqliteDb.prepare('SELECT sku FROM inventory_items').all();
+  const skuSet = new Set(existingSkus.map((r) => String(r.sku || '').trim().toUpperCase()));
+
+  for (const inv of SEED_INVENTORY) {
+    const normSku = String(inv.sku || '').trim().toUpperCase();
+    if (!normSku || skuSet.has(normSku)) continue;
+    const providerId = slugToId.get(inv.provider_slug);
+    if (!providerId) continue;
+    const params = buildInventorySeedParams(providerId, inv);
+    if (pgPool) {
+      await pgPool.query(toPgSql(INVENTORY_INSERT_SQL), params);
+    } else {
+      sqliteDb.prepare(INVENTORY_INSERT_SQL).run(...params);
+    }
+    skuSet.add(normSku);
   }
 }
 
@@ -652,6 +703,37 @@ export async function listInventoryItems({ providerId = null, query = '', inStoc
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score)
     .map((entry) => ({ ...entry.item, match_score: entry.score }));
+}
+
+export async function getInventoryItemBySku(sku) {
+  const row = await queryOne(
+    `SELECT i.*,
+            p.slug AS provider_slug,
+            p.business_name,
+            p.khmer_name,
+            p.category,
+            p.moh_license_number,
+            p.province,
+            p.district,
+            p.address,
+            p.phone,
+            p.telegram,
+            p.website,
+            p.logo_url
+     FROM inventory_items i
+     JOIN providers p ON p.id = i.provider_id
+     WHERE UPPER(i.sku) = UPPER(?)
+       AND p.verification_status = 'verified'
+     LIMIT 1`,
+    [String(sku || '').trim()]
+  );
+  if (!row) return null;
+  return {
+    ...row,
+    price_usd: Number(row.price_usd || 0),
+    in_stock: Boolean(row.in_stock),
+    image_tags: safeJsonParse(row.image_tags, []),
+  };
 }
 
 export async function addInventoryItem(providerId, payload) {

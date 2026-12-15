@@ -3,14 +3,16 @@
   "version": "1.0.0",
   "description": "Centralized AI Agent & MCP Hub for Verified Pharma and Healthcare Businesses in Cambodia",
   "type": "module",
-  "main": "src/server.js",
+  "main": "src/start.js",
   "scripts": {
-    "start": "node --no-warnings src/server.js",
+    "start": "node --no-warnings src/start.js",
+    "start:web": "node --no-warnings src/server.js",
     "dev": "node --watch --no-warnings src/server.js",
     "start:mcp": "node --no-warnings src/mcp-server.js",
     "dev:mcp": "node --watch --no-warnings src/mcp-server.js",
     "db:init": "node --no-warnings src/init-db.js",
-    "mcp:stdio": "node --no-warnings src/mcp-stdio.js"
+    "mcp:stdio": "node --no-warnings src/mcp-stdio.js",
+    "railway:provision": "node --no-warnings scripts/provision-railway.js"
   },
   "keywords": [
     "cambodia",

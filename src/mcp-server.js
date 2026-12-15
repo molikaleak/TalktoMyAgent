@@ -18,7 +18,8 @@ import {
 await initDb();
 
 const app = express();
-const mcpPort = Number(process.env.MCP_PORT || process.env.PORT || 4000);
+const isRailway = Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PUBLIC_DOMAIN);
+const mcpPort = Number((isRailway ? process.env.PORT : process.env.MCP_PORT) || process.env.PORT || process.env.MCP_PORT || 4000);
 
 app.use(
   helmet({
@@ -79,7 +80,7 @@ async function checkMcpAuth(req, res, next) {
   });
 }
 
-app.get('/health', (_req, res) => {
+app.get(['/health', '/api/v1/health'], (_req, res) => {
   res.json({
     status: 'ok',
     service: 'talktomyagent-mcp-api',
@@ -153,6 +154,7 @@ app.get('/mcp', checkMcpAuth, (req, res) => {
       'get_888up_pawn_info',
       'book_888up_pawn_appointment',
       'check_888up_booking_status',
+      'get_cambodia_trust_verification_report',
     ],
   });
 });
