@@ -79,6 +79,7 @@ app.use(
   helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
 app.use(cors());
@@ -118,8 +119,12 @@ const ALWAYS_OPEN_PREFIXES = [
   '/mark-reversed.png',
   '/favicon-48.png',
   '/favicon-64.png',
+  '/favicon-96.png',
   '/favicon-180.png',
   '/favicon-192.png',
+  '/apple-touch-icon.png',
+  '/apple-touch-icon-precomposed.png',
+  '/site.webmanifest',
   '/og-image.png',
   '/favicon.ico',
   '/styles.css',
@@ -156,6 +161,18 @@ function getBaseUrl(req) {
   return configured || config.publicBaseUrl;
 }
 
+function renderFaviconHeadTags(base = '') {
+  const prefix = base ? base.replace(/\/+$/, '') : '';
+  return [
+    `<link rel="icon" type="image/png" sizes="48x48" href="${prefix}/favicon-48.png" />`,
+    `<link rel="icon" type="image/png" sizes="96x96" href="${prefix}/favicon-96.png" />`,
+    `<link rel="icon" type="image/png" sizes="192x192" href="${prefix}/favicon-192.png" />`,
+    `<link rel="icon" href="${prefix}/favicon.ico" sizes="any" />`,
+    `<link rel="apple-touch-icon" sizes="180x180" href="${prefix}/favicon-180.png" />`,
+    `<link rel="manifest" href="${prefix}/site.webmanifest" />`,
+  ].join('\n  ');
+}
+
 function renderHumanOrAgentGatePage() {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -163,8 +180,7 @@ function renderHumanOrAgentGatePage() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Are You a Human or an AI Agent? — Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags()}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -355,7 +371,12 @@ app.use(async (req, res, next) => {
       const accept = String(req.headers.accept || '').toLowerCase();
       const htmlIdx = accept.indexOf('text/html');
       const jsonIdx = accept.indexOf('application/json');
-      const prefersJson = htmlIdx === -1 || (jsonIdx !== -1 && jsonIdx < htmlIdx);
+      const isSearchEngineCrawler = /(Googlebot|Google-InspectionTool|Google-Favicon|AdsBot-Google|bingbot|Applebot|YandexBot|Baiduspider)/i.test(
+        String(req.headers['user-agent'] || '')
+      );
+      const prefersJson = isSearchEngineCrawler
+        ? jsonIdx !== -1 && (htmlIdx === -1 || jsonIdx < htmlIdx)
+        : htmlIdx === -1 || (jsonIdx !== -1 && jsonIdx < htmlIdx);
       if (prefersJson) {
         return handleRootAgentJsonResponse(req, res, official);
       }
@@ -820,8 +841,7 @@ function renderAgentMcpHandoffPage(base) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Agent MCP Gateway — Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1099,11 +1119,7 @@ function renderHumanServicePage(base) {
   <meta name="twitter:description" content="${escapeHtml(humanDesc)}" />
   <meta name="twitter:image" content="${base}/og-image.png" />
   ${humanSchemas.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join('\n  ')}
-  <link rel="shortcut icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -2200,6 +2216,10 @@ app.get('/robots.txt', (req, res) => {
       'Allow: /',
       'User-agent: Googlebot',
       'Allow: /',
+      'User-agent: Googlebot-Image',
+      'Allow: /',
+      'User-agent: Google-Favicon',
+      'Allow: /',
       'User-agent: Google-Extended',
       'Allow: /',
       'User-agent: ClaudeBot',
@@ -2372,7 +2392,9 @@ app.get('/cambodia/:topic', async (req, res) => {
   <link rel="alternate" hreflang="zh-Hans" href="${base}/cambodia/zh-cambodia-pawn-guide" />
   <link rel="alternate" hreflang="x-default" href="${topicUrl}" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
-  <meta property="og:title" content="${escapeHtml(topic.title)} | Khmer24Agent Cambodia" />
+  <meta name="application-name" content="Cambodia Agent Hub" />
+  <meta property="og:site_name" content="Cambodia Agent Hub" />
+  <meta property="og:title" content="${escapeHtml(topic.title)} | Cambodia Agent Hub" />
   <meta property="og:description" content="${escapeHtml(topic.description)}" />
   <meta property="og:url" content="${topicUrl}" />
   <meta property="og:locale" content="en_US" />
@@ -2386,10 +2408,7 @@ app.get('/cambodia/:topic', async (req, res) => {
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="${base}/og-image.png" />
-  <link rel="shortcut icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">${JSON.stringify(breadcrumbSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(itemListSchema)}</script>
@@ -2510,9 +2529,14 @@ app.get('/product/:sku', async (req, res) => {
   <meta name="geo.placename" content="${escapeHtml(item.province || 'Phnom Penh')}, Cambodia" />
   <link rel="canonical" href="${productUrl}" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
+  <meta name="application-name" content="Cambodia Agent Hub" />
+  <meta property="og:site_name" content="Cambodia Agent Hub" />
   <meta property="og:title" content="${escapeHtml(item.product_name)} — ${escapeHtml(item.business_name)}" />
   <meta property="og:description" content="${escapeHtml(item.notes || item.product_name)}" />
   <meta property="og:type" content="product" />
+  <meta property="og:url" content="${productUrl}" />
+  <meta property="og:image" content="${escapeHtml(item.image_url || item.logo_url || `${base}/og-image.png`)}" />
+  ${renderFaviconHeadTags(base)}
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">${JSON.stringify(productSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(breadcrumbSchema)}</script>
@@ -2668,10 +2692,14 @@ app.get('/business/:slug', async (req, res) => {
   <meta name="geo.placename" content="${escapeHtml(p.province)}, Cambodia" />
   <link rel="canonical" href="${base}/business/${encodeURIComponent(p.slug)}" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="${base}/llms.txt" />
+  <meta name="application-name" content="Cambodia Agent Hub" />
+  <meta property="og:site_name" content="Cambodia Agent Hub" />
   <meta property="og:title" content="${escapeHtml(p.business_name)} — Verified Cambodia Profile" />
   <meta property="og:description" content="${escapeHtml(publicSummary.slice(0, 200))}" />
-  ${p.logo_url ? `<meta property="og:image" content="${escapeHtml(p.logo_url)}" />` : ''}
+  <meta property="og:url" content="${base}/business/${encodeURIComponent(p.slug)}" />
+  <meta property="og:image" content="${escapeHtml(p.logo_url || `${base}/og-image.png`)}" />
   <meta property="og:type" content="website" />
+  ${renderFaviconHeadTags(base)}
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">${JSON.stringify(orgSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(faqSchema)}</script>
@@ -2773,8 +2801,7 @@ function renderMcpInspectionHtml(base, mode = 'hub') {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)} | Live MCP Specification</title>
   <meta name="description" content="Public HTTPS Streamable HTTP MCP Server for ${escapeHtml(title)} — JSON-RPC 2.0 operational at ${escapeHtml(endpoint)}." />
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -2926,8 +2953,7 @@ function render888BookPage(base, query = {}) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Confirm Pawn Application — 888 UP FAST CASH Cambodia</title>
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -3632,8 +3658,7 @@ app.get('/book/:slug', async (req, res) => {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(schema.label)} — ${escapeHtml(bizTitle)} | Khmer24Agent Cambodia</title>
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="background:#f8fafc;margin:0;padding:2rem 1rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
@@ -3730,8 +3755,7 @@ function renderHumanDeepLinkShield(base, provider, bookPath) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verified AI Agent Deep Link — ${escapeHtml(bizName)} | Khmer24Agent Cambodia</title>
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body style="background:#f8fafc;margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;">
@@ -3923,7 +3947,17 @@ app.patch('/api/admin/agents/:id/revoke', requireSuperadmin, async (req, res) =>
 });
 
 app.get('/favicon.ico', (_req, res) => {
-  res.type('image/x-icon').sendFile(path.join(config.rootDir, 'public', 'favicon.ico'));
+  res
+    .set('Cache-Control', 'public, max-age=86400')
+    .type('image/x-icon')
+    .sendFile(path.join(config.rootDir, 'public', 'favicon.ico'));
+});
+
+app.get(['/apple-touch-icon.png', '/apple-touch-icon-precomposed.png'], (_req, res) => {
+  res
+    .set('Cache-Control', 'public, max-age=86400')
+    .type('image/png')
+    .sendFile(path.join(config.rootDir, 'public', 'favicon-180.png'));
 });
 
 // --- Static Web Portal with Dynamic Cambodia AI-SEO JSON-LD Injection ---
@@ -4185,11 +4219,7 @@ async function renderAiAgentFirstReadHub(req, res) {
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="${base}/og-image.png" />
-  <link rel="shortcut icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
+  ${renderFaviconHeadTags(base)}
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Cambodia Agent Hub', alternateName: 'Khmer24Agent', url: `${base}/`, logo: { '@type': 'ImageObject', url: `${base}/favicon-192.png`, width: 192, height: 192 }, image: `${base}/og-image.png` })}</script>
   <script type="application/ld+json">${JSON.stringify(websiteSchema)}</script>
@@ -4240,7 +4270,16 @@ function renderAdminSpa(_req, res) {
   res.type('text/html; charset=utf-8').send(html);
 }
 
-app.use(express.static(publicDir, { index: false }));
+app.use(
+  express.static(publicDir, {
+    index: false,
+    setHeaders: (res, filePath) => {
+      if (/\.(ico|png|svg|webmanifest)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+      }
+    },
+  })
+);
 app.get(['/admin', '/admin/*'], renderAdminSpa);
 app.get('/', (req, res) => {
   const official = detectOfficialAiAgent(req);

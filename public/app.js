@@ -10,15 +10,18 @@ const state = {
 };
 
 const CAT_ICONS = {
+  real_estate: '🏡',
   pharmacy: '💊',
   hospital: '🏥',
   clinic: '🩺',
   diagnostic_lab: '🧪',
   pharma_distributor: '📦',
   hotel_hospitality: '🏨',
+  salon_spa_service: '💆',
   job_talent: '💼',
   enterprise_store: '🛍️',
   financial_services: '💰',
+  installment_shop: '💳',
 };
 
 function esc(str) {
